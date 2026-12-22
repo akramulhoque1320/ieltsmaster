@@ -34,6 +34,7 @@ function getSet(key) {
 function rowHTML(w) {
   return `<div class="row ${S.known[w.id] ? 'known' : ''}" data-id="${w.id}">
     <input type="checkbox" ${S.known[w.id] ? 'checked' : ''} title="Mark as learned">
+    <span class="sl">${w.id + 1}.</span>
     <div><div class="w">${esc(w.word)}</div>
       ${w.syn.length ? `<div class="syn">= ${w.syn.map(esc).join(' = ')}</div>` : ''}
       <div class="bn">${esc(w.bn)}</div></div>
@@ -131,7 +132,7 @@ function weakView() {
 
 function flashView(key) {
   const set = getSet(key);
-  let cards = shuffle(set.words), i = 0, flipped = false, ok = 0;
+  let cards = set.words.slice(), i = 0, flipped = false, ok = 0;
   const back = set.day ? `#/day/${set.day}` : key === 'weak' ? '#/weak' : '#/all';
   const draw = () => {
     if (!cards.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No cards.</div>`; return; }
@@ -142,7 +143,7 @@ function flashView(key) {
     }
     const w = cards[i];
     $app.innerHTML = `<a href="${back}">← ${esc(set.title)}</a>
-      <p class="mut">Card ${i + 1}/${cards.length}</p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
+      <p class="mut">Card ${i + 1}/${cards.length} · #${w.id + 1} <button id="shuf" style="padding:3px 9px;font-size:12px">🔀 Shuffle</button></p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
       <div class="card flash" id="fc">
         <div class="big">${esc(w.word)}</div>
         ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${w.syn.map(esc).join(' = ')}</div>` : ''}<div class="bn">${esc(w.bn)}</div></div>` : '<p class="mut">Tap the card to see the answer</p>'}
@@ -152,6 +153,7 @@ function flashView(key) {
         <button class="bad" id="no" ${flipped ? '' : 'disabled'}>✗ জানি না</button>
         <button class="ok" id="yes" ${flipped ? '' : 'disabled'}>✓ জানি</button>
       </div>`;
+    document.getElementById('shuf').onclick = () => { cards = shuffle(cards); i = 0; flipped = false; draw(); };
     document.getElementById('fc').onclick = () => { flipped = !flipped; draw(); };
     document.getElementById('yes').onclick = () => { setKnown(w.id, true); ok++; i++; flipped = false; draw(); };
     document.getElementById('no').onclick = () => { setWeak(w.id); i++; flipped = false; draw(); };

@@ -52,3 +52,4 @@ input[type=search]{width:100%;font:inherit;padding:11px 14px;border-radius:10px;
 .opts button.wrong{background:var(--badb);border-color:var(--bad)}
 .q{font-size:24px;font-weight:700;margin:6px 0}
 .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--pri2);color:var(--pri);font-weight:600}
+.row .sl{flex:none;min-width:38px;color:var(--mut);font-weight:600;font-size:14px;margin-top:2px}
