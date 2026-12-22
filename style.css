@@ -60,3 +60,40 @@ input[type=search]{width:100%;font:inherit;padding:11px 14px;border-radius:10px;
 .step.pass{background:var(--okb);border-color:var(--ok)}
 .step.lock{opacity:.5;cursor:not-allowed}
 .btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+/* ---------- nav + mobile ---------- */
+.topnav a.on{text-decoration:underline;text-underline-offset:6px}
+.tabbar{display:none}
+html{-webkit-text-size-adjust:100%}
+button,.btn,.step,.day,.tabbar a{-webkit-tap-highlight-color:transparent}
+button:active,.btn:active{transform:scale(.97)}
+@media (max-width:640px){
+  .topnav{display:none}
+  .top{justify-content:center;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+  main{padding:14px 12px calc(90px + env(safe-area-inset-bottom))}
+  footer{display:none}
+  h1{font-size:22px}h2{font-size:17px}
+  .card{padding:14px;border-radius:12px}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0 9px;font-size:12px;font-weight:600;color:var(--mut)}
+  .tabbar a span{font-size:20px;line-height:1.2}
+  .tabbar a.on{color:var(--pri)}
+  .btns{gap:8px}
+  .btns .btn,.btns button{flex:1 1 calc(50% - 8px);text-align:center;padding:12px 10px}
+  .stats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat b{font-size:19px}.stat span{font-size:12px}
+  .days{grid-template-columns:repeat(2,1fr);gap:8px}
+  .day{padding:12px}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .row{padding:12px;gap:10px}
+  .row input{width:22px;height:22px;margin-top:2px}
+  .row .sl{min-width:30px}
+  .row .spk{padding:8px 10px}
+  .flash{min-height:300px}
+  .flash .big{font-size:26px}
+  .flash ~ .btns button{flex:1;padding:15px 8px;font-size:16px}
+  .q{font-size:20px}
+  .opts button{padding:15px 14px;font-size:16px}
+  .letters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .letters button{flex:none}
+  input[type=search]{font-size:16px}
+}
