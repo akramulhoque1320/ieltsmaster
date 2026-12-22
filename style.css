@@ -128,3 +128,24 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .navbtns{justify-content:center}
 .navbtns button{min-width:110px;padding:13px 16px;font-size:16px}
 @media (max-width:640px){.wordcard{min-height:300px}.wordcard .big{font-size:28px}.wbn{font-size:21px}.navbtns button{flex:1;min-width:0}}
+/* smaller word card (all devices) */
+.wordcard{min-height:200px;max-width:520px;margin:12px auto 0;padding:20px 14px}
+.wordcard .wsl{top:8px;left:12px;font-size:13px}
+.wordcard .big{font-size:26px}
+.wsyn{gap:6px;margin-top:10px}
+.wsyn span{font-size:14px;padding:3px 10px}
+.wbn{font-size:18px;margin-top:10px}
+.wordcard p.mut{margin-top:10px !important}
+.navbtns{max-width:520px;margin-left:auto;margin-right:auto}
+.navbtns button{min-width:90px;padding:10px 14px;font-size:15px}
+.flash{min-height:200px;max-width:520px;margin:0 auto}
+.flash .big{font-size:24px}
+.flash .back .syn{font-size:16px}.flash .back .bn{font-size:17px}
+@media (max-width:640px){
+  .wordcard{min-height:170px;padding:18px 12px}
+  .wordcard .big{font-size:22px}
+  .wsyn span{font-size:13px}
+  .wbn{font-size:16px}
+  .navbtns button{padding:11px 8px;font-size:15px}
+  .flash{min-height:180px}.flash .big{font-size:21px}
+}
