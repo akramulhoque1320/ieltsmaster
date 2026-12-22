@@ -383,18 +383,18 @@ function quizView(key) {
     if (!qs.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No questions.</div>`; return; }
     if (i >= qs.length) return result();
     const w = qs[i], q = makeQuestion(w, plan[i]);
-    $app.innerHTML = `<a href="${back}">← ${esc(set.title)}</a>
+    $app.innerHTML = `<div class="quizwrap"><a href="${back}">← ${esc(set.title)}</a>
       <p class="mut qhead"><span>Question ${i + 1}/${qs.length} · Score ${score}</span>${timed ? `<b id="clock" class="clock">⏱ ${fmt(left)}</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
-        ${sections.some(([a]) => a === i && i > 0) ? `<div class="card bn secnote">➡️ এখন ${sections.find(([a]) => a === i)[2]}</div>` : ''}` : ''}
-      <div class="card" style="margin-top:14px"><span class="pill">${q.tag}</span>
+` : ''}
+      <div class="card qcard"><span class="pill">${q.tag}</span>${sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
         <div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
         ${q.type === 'mcq'
           ? `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`
           : `<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="এখানে English এ লেখো…">
              <p class="mut" id="hint" style="min-height:1.4em;letter-spacing:1px"></p>
              <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="hb">💡 Hint</button><button id="skip">জানি না</button></div>`}
-        <div id="fb"></div></div>`;
+        <div id="fb"></div></div></div>`;
     const finish = (ok, note) => {
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${note ? ` <span class="mut">${note}</span>` : ''}

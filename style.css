@@ -160,3 +160,30 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .secbar span.on{background:var(--pri);color:#fff}
 .secbar span.past{background:var(--okb);color:var(--ok)}
 .secnote{margin-top:10px;padding:10px 14px;background:var(--pri2);border-color:var(--pri);font-weight:600}
+
+/* ---- compact, steady test card ---- */
+.quizwrap{max-width:520px;margin:0 auto}
+.quizwrap .qhead{margin:6px 0 6px}
+.quizwrap .bar{height:6px}
+.quizwrap .secbar{margin-top:8px;gap:4px}
+.quizwrap .secbar span{font-size:11px;padding:3px 2px}
+.qcard{margin-top:10px;padding:12px 14px;border-radius:12px}
+.qcard .pill{font-size:11px}
+.qcard .secnote{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--pri);background:none;padding:0;border:0}
+.qcard .q{font-size:18px;line-height:1.3;margin:6px 0 2px;min-height:1.3em}
+.qcard .opts{grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.qcard .opts button{padding:9px 10px;font-size:15px;line-height:1.25;min-height:44px;word-break:break-word}
+.qcard input.ans{font-size:16px;padding:9px 12px;margin-top:10px}
+.qcard #hint{margin:4px 0 0;font-size:14px}
+.qcard .btns{margin:6px 0 0;gap:6px}
+.qcard .btns button{padding:8px 10px;font-size:14px}
+.qcard .fb{margin-top:8px;padding:8px 12px;font-size:14px}
+.qcard .fb p{font-size:13px}
+.qcard #nx{width:100%;padding:9px;margin-top:8px}
+@media (max-width:640px){
+  .qcard{padding:10px 12px}
+  .qcard .q{font-size:16px}
+  .qcard .opts button{padding:8px;font-size:14px;min-height:42px}
+  .qcard .btns button{flex:1 1 30%;padding:9px 6px;font-size:13px}
+}
+@media (max-width:340px){.qcard .opts{grid-template-columns:1fr}}
