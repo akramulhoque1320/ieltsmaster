@@ -1,11 +1,12 @@
 // Network first, cache fallback: always fresh when online, still works offline.
-const CACHE = 'vocab20-v2';
+const CACHE = 'vocab20-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => {
+  const same = new URL(e.request.url).origin === location.origin;
+  e.respondWith(fetch(e.request, same ? { cache: 'no-cache' } : undefined).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

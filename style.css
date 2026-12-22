@@ -105,3 +105,16 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .fb{margin-top:12px;padding:12px 14px;border-radius:10px}
 .fb.good{background:var(--okb)}.fb.badfb{background:var(--badb)}
 .q.bn{font-family:"Hind Siliguri",sans-serif}
+/* part cards + timer */
+.day.lock{opacity:.5;cursor:not-allowed}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.pcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:22px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);transition:transform .1s}
+.pcard:hover{transform:translateY(-2px);border-color:var(--pri)}
+.pcard .pn{font-size:20px;font-weight:700}.pcard .pi{font-size:30px}.pcard .ps{font-size:13px;color:var(--mut)}
+.pcard.pass{background:var(--okb);border-color:var(--ok)}
+.pcard.lock{opacity:.5;cursor:not-allowed}.pcard.lock:hover{transform:none;border-color:var(--line)}
+.pcard.final{border:2px dashed var(--pri)}
+.qhead{display:flex;justify-content:space-between;align-items:center}
+.clock{font-size:17px;color:var(--ink);background:var(--pri2);padding:3px 10px;border-radius:8px}
+.clock.hurry{color:#fff;background:var(--bad)}
+@media (max-width:640px){.pgrid{grid-template-columns:repeat(2,1fr);gap:10px}.pcard{padding:18px 8px}.pcard .pn{font-size:17px}}
