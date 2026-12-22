@@ -8,7 +8,9 @@ const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
 // ---------- plan ----------
 const PART = 15;                       // words per part, always 15
 const PASS_PART = 85, PASS_DAY = 90;   // % needed
-const SEC_PER_Q = 40;                  // 15 questions = 10 minutes
+const SEC_PER_Q = 40;                  // day test: 40 s per question
+const PART_Q_PER_WORD = 2;             // part test: every word asked twice (15 words = 30 marks)
+const PART_MIN = 15;                   // part test time in minutes
 let TIMER = null;
 let perDay, NEW_DAYS, TOTAL_DAYS, REVISION;
 function setPlan() {
@@ -101,11 +103,11 @@ function home() {
     <h2>কিভাবে পড়বে</h2>
     <div class="card bn"><ol class="tips">
       <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
-      <li><b>Part Test (১৫ প্রশ্ন, ১০ মিনিট):</b> তিন রকম প্রশ্ন আসবে:
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> প্রতিটা word দুইবার আসবে, দুই রকম প্রশ্নে, এলোমেলো ক্রমে। তিন রকম প্রশ্ন আসবে:
         <br>✅ <b>টিক:</b> word দেখে সঠিক synonym এ টিক দাও
         <br>✍️ <b>লেখো:</b> word দেখে একটা synonym নিজে লেখো
         <br>🇧🇩 <b>বাংলা → English:</b> বাংলা অর্থ দেখে English word লেখো</li>
-      <li><b>সময়:</b> প্রতিটা part test ১০ মিনিট (১৫ প্রশ্ন)।</li>
+      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
       <li><b>${PASS_PART}% নিয়ম:</b> part test এ ${PASS_PART}%+ পেলে পরের part খুলবে।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${PASS_DAY}%+</b> পেলে পরের Day খুলবে।</li>
       <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
@@ -132,7 +134,7 @@ function dayView(d) {
   $app.innerHTML = `
     <a href="#/">← Plan</a>
     <h1>Day ${d} ${rev ? '<span class="pill">Revision</span>' : ''} ${isDone(d) ? '✅' : ''}</h1>
-    <p class="mut bn">${dayWords(d).length}টি word, ${parts.length}টি part। প্রতিটা part এ ${PART}টা word, test ১০ মিনিট, পাস ${PASS_PART}%।</p>
+    <p class="mut bn">${dayWords(d).length}টি word, ${parts.length}টি part। প্রতিটা part এ ${PART}টা word, test ${PART_Q_PER_WORD * PART}টা প্রশ্ন (${PART_MIN} মিনিট), পাস ${PASS_PART}%।</p>
     <div class="pgrid">${cards}
       <a class="pcard final ${allPassed ? '' : 'lock'} ${isDone(d) ? 'pass' : ''}" ${allPassed ? `href="#/quiz/d${d}"` : ''}>
         <div class="pn">🏁 Day ${d} Test</div><div class="pi">${isDone(d) ? '✅' : allPassed ? '📝' : '🔒'}</div>
@@ -145,11 +147,11 @@ function dayView(d) {
 function partView(d, n, showAll) {
   const parts = dayParts(d);
   if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `#/day/${d}`; return; }
-  const ws = parts[n - 1], sc = passed(ws), mins = Math.round(ws.length * SEC_PER_Q / 60);
+  const ws = parts[n - 1], sc = passed(ws), mins = PART_MIN, nq = ws.length * PART_Q_PER_WORD;
   const head = `<a href="#/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${ws.length}টা প্রশ্ন, সময় ${mins} মিনিট, পাস ${PASS_PART}%।</span>
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস ${PASS_PART}% (${Math.ceil(nq * PASS_PART / 100)}/${nq})।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
@@ -315,13 +317,22 @@ function quizView(key) {
   const set = getSet(key);
   if (set.day && (!dayOpen(set.day) || (set.part ? !partOpen(set.day, set.part) : !dayParts(set.day).every(passed)))) { location.hash = `#/day/${set.day}`; return; }
   const max = set.part || (set.day && !REVISION[set.day]) ? set.words.length : key === 'all' ? 50 : REVISION[set.day] ? 40 : 30;
-  const qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
-  const plan = shuffle(qs.map((_, i) => ['mcq', 'write', 'bn'][i % 3]));
+  let qs, plan;
+  if (set.part) {
+    // every word twice, with two different question types, mixed so the same word is not back to back
+    const T3 = ['mcq', 'write', 'bn'];
+    let pairs = set.words.flatMap(w => { const t = shuffle(T3); return [[w, t[0]], [w, t[1]]]; });
+    for (let k = 0; k < 200; k++) { pairs = shuffle(pairs); if (pairs.every((x, j) => !j || x[0] !== pairs[j - 1][0])) break; }
+    qs = pairs.map(x => x[0]); plan = pairs.map(x => x[1]);
+  } else {
+    qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
+    plan = shuffle(qs.map((_, i) => ['mcq', 'write', 'bn'][i % 3]));
+  }
   let i = 0, score = 0, ended = false;
   const wrongs = [];
   const back = backOf(set, key);
   const timed = !!set.day;
-  let left = qs.length * SEC_PER_Q;
+  let left = set.part ? PART_MIN * 60 : qs.length * SEC_PER_Q;
   const fmt = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   if (timed) {
     clearInterval(TIMER);
@@ -383,13 +394,13 @@ function quizView(key) {
     const nParts = set.day ? dayParts(set.day).length : 0;
     if (pass && set.part) { const g = gid(set.words); S.gp[g] = Math.max(S.gp[g] || 0, p); save(); }
     if (pass && set.day && !set.part) { S.dn[`${S.ppd}-${set.day}`] = 1; save(); }
-    $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} (${p}%)</h1>
+    $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} মার্ক (${p}%)</h1>
       <div class="card bn">${pass ? (set.part ? (set.part < nParts ? `🎉 পাস! Part ${set.part + 1} খুলে গেছে।` : `🎉 সব part শেষ! এবার Day ${set.day} Test দাও।`) : set.day ? `🎉 Day ${set.day} done! Day ${set.day + 1} খুলে গেছে।` : '🎉 দারুণ!') : `💪 ${need}% লাগবে। ভুলগুলো আবার পড়ে test দাও।`}</div>
       <div class="btns"><button class="pri" id="again">Retry</button>
       ${set.part && pass ? (set.part < nParts ? `<a class="btn ok" href="#/part/${set.day}/${set.part + 1}">Next: Part ${set.part + 1} →</a>` : `<a class="btn ok" href="#/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}
       ${!pass ? `<a class="btn" href="${set.part ? `#/part/${set.day}/${set.part}` : `#/day/${set.day}`}">📖 আবার পড়ো</a>` : ''}
       ${set.day && !set.part && pass && set.day < TOTAL_DAYS ? `<a class="btn ok" href="#/day/${set.day + 1}">Day ${set.day + 1} →</a>` : ''}</div>
-      ${wrongs.length ? `<h2>ভুলগুলো (${wrongs.length})</h2><div class="list">${wrongs.map(rowHTML).join('')}</div>` : ''}`;
+      ${wrongs.length ? `<h2>ভুলগুলো (${[...new Set(wrongs)].length}টা word)</h2><div class="list">${[...new Set(wrongs)].map(rowHTML).join('')}</div>` : ''}`;
     document.getElementById('again').onclick = () => quizView(key);
     bindRows($app);
   };
