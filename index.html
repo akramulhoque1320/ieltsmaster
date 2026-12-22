@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -32,8 +32,8 @@
   <a href="#/quiz/all" data-v="quiz"><span>📝</span>Quiz</a>
 </nav>
 <footer>Progress is saved on this device.</footer>
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   const markTab = () => { const v = (location.hash.split('/')[1] || ''); document.querySelectorAll('.tabbar a, .topnav a').forEach(a => a.classList.toggle('on', (a.getAttribute('href').split('/')[1] || '') === v)); };

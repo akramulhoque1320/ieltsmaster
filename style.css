@@ -118,3 +118,13 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .clock{font-size:17px;color:var(--ink);background:var(--pri2);padding:3px 10px;border-radius:8px}
 .clock.hurry{color:#fff;background:var(--bad)}
 @media (max-width:640px){.pgrid{grid-template-columns:repeat(2,1fr);gap:10px}.pcard{padding:18px 8px}.pcard .pn{font-size:17px}}
+/* one-by-one word card */
+.wordcard{margin-top:14px;min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;user-select:none;position:relative;padding:30px 18px}
+.wordcard .wsl{position:absolute;top:12px;left:16px;color:var(--mut);font-weight:600}
+.wordcard .big{font-size:36px;font-weight:700;line-height:1.2}
+.wsyn{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.wsyn span{background:var(--pri2);color:var(--pri);padding:5px 12px;border-radius:99px;font-weight:600;font-size:16px}
+.wbn{font-size:24px;margin-top:16px;font-weight:600}
+.navbtns{justify-content:center}
+.navbtns button{min-width:110px;padding:13px 16px;font-size:16px}
+@media (max-width:640px){.wordcard{min-height:300px}.wordcard .big{font-size:28px}.wbn{font-size:21px}.navbtns button{flex:1;min-width:0}}

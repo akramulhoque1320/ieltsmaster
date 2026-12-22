@@ -141,20 +141,60 @@ function dayView(d) {
     <div class="btns">${d > 1 ? `<a class="btn" href="#/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="#/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
 }
 
-function partView(d, n) {
+function partView(d, n, showAll) {
   const parts = dayParts(d);
   if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `#/day/${d}`; return; }
-  const ws = parts[n - 1], sc = passed(ws);
-  $app.innerHTML = `
-    <a href="#/day/${d}">← Day ${d}</a>
-    <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>
-    <p class="mut bn">#${ws[0].id + 1}–${ws[ws.length - 1].id + 1}, ${ws.length}টা word। ভালো করে পড়ো, 🔊 শোনো, মুখস্থ করো। শেষ হলে নিচে test শুরু করো (১০ মিনিট, ${PASS_PART}% লাগবে)।</p>
-    <div class="btns"><a class="btn" href="#/flash/d${d}p${n}">🃏 Flashcards (optional)</a></div>
-    <div class="list">${ws.map(rowHTML).join('')}</div>
-    <div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${ws.length}টা প্রশ্ন, সময় ${Math.round(ws.length * SEC_PER_Q / 60)} মিনিট।</span>
+  const ws = parts[n - 1], sc = passed(ws), mins = Math.round(ws.length * SEC_PER_Q / 60);
+  const head = `<a href="#/day/${d}">← Day ${d}</a>
+    <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
+  const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${ws.length}টা প্রশ্ন, সময় ${mins} মিনিট, পাস ${PASS_PART}%।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
-  bindRows($app);
+  if (showAll) {
+    $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
+      <div class="list">${ws.map(rowHTML).join('')}</div>${startCard}`;
+    bindRows($app); document.getElementById('one').onclick = () => partView(d, n); return;
+  }
+  let i = 0;
+  const draw = () => {
+    if (i >= ws.length) {
+      $app.innerHTML = `${head}<div class="card bn" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🎉</div>
+        <b>Part ${n} এর ${ws.length}টা word দেখা শেষ!</b><p class="mut">আরেকবার দেখতে চাইলে শুরু থেকে দেখো, নাহলে test দাও।</p>
+        <div class="btns" style="justify-content:center"><button id="again">↺ শুরু থেকে</button><button id="all">📋 সব একসাথে</button><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো (${mins} মিনিট)</a></div></div>`;
+      document.getElementById('again').onclick = () => { i = 0; draw(); };
+      document.getElementById('all').onclick = () => partView(d, n, true);
+      return;
+    }
+    const w = ws[i];
+    $app.innerHTML = `${head}
+      <p class="mut qhead"><span>Word ${i + 1}/${ws.length} · #${w.id + 1}</span><button id="all" style="padding:4px 10px;font-size:13px">📋 সব একসাথে</button></p>
+      <div class="bar"><i style="width:${pct(i + 1, ws.length)}%"></i></div>
+      <div class="card wordcard" id="wc">
+        <div class="wsl">#${w.id + 1}</div>
+        <div class="big">${esc(w.word)}</div>
+        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+        <div class="wbn bn">${esc(w.bn)}</div>
+        <p class="mut" style="font-size:12px;margin:14px 0 0">কার্ডে tap করলে পরের word</p>
+      </div>
+      <div class="btns navbtns">
+        <button id="prev" ${i === 0 ? 'disabled' : ''}>← আগের</button>
+        <button id="spk">🔊</button>
+        <button class="pri" id="next">${i === ws.length - 1 ? 'শেষ ✓' : 'পরের →'}</button>
+      </div>`;
+    const next = () => { i++; try { speechSynthesis.cancel(); } catch (e) {} draw(); };
+    const prev = () => { if (i > 0) { i--; draw(); } };
+    document.getElementById('next').onclick = next;
+    document.getElementById('prev').onclick = prev;
+    document.getElementById('spk').onclick = e => { e.stopPropagation(); speak(w.word); };
+    document.getElementById('all').onclick = () => partView(d, n, true);
+    const wc = document.getElementById('wc');
+    wc.onclick = next;
+    let x0 = null;
+    wc.ontouchstart = e => { x0 = e.touches[0].clientX; };
+    wc.ontouchend = e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { e.preventDefault(); dx < 0 ? next() : prev(); } };
+    document.onkeydown = e => { if (!document.getElementById('wc')) return; if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); };
+  };
+  draw();
 }
 
 function allView(letter = '', q = '') {
