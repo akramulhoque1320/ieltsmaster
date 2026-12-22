@@ -8,9 +8,12 @@ const dayWords = d => {
   return VOCAB.slice((d - 1) * perDay, d * perDay);
 };
 
+const PART = 15;              // words per step
+const dayParts = d => { const ws = dayWords(d), out = []; for (let i = 0; i < ws.length; i += PART) out.push(ws.slice(i, i + PART)); return out; };
+
 // ---------- state ----------
 const KEY = 'vocab20-state';
-const S = Object.assign({ known: {}, weak: {}, done: {} }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const S = Object.assign({ known: {}, weak: {}, done: {}, passed: {} }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const setKnown = (id, v) => { if (v) { S.known[id] = 1; delete S.weak[id]; } else delete S.known[id]; save(); };
 const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
@@ -27,7 +30,9 @@ window.speak = speak;
 function getSet(key) {
   if (key === 'all') return { title: 'All words', words: VOCAB };
   if (key === 'weak') return { title: 'Weak words', words: VOCAB.filter(w => S.weak[w.id]) };
-  const d = +key.slice(1);
+  const m = key.match(/^d(\d+)(?:p(\d+))?$/);
+  const d = +m[1], p = m[2] ? +m[2] : 0;
+  if (p) return { title: `Day ${d} · Part ${p}`, words: dayParts(d)[p - 1] || [], day: d, part: p };
   return { title: `Day ${d}`, words: dayWords(d), day: d };
 }
 
@@ -72,9 +77,9 @@ function home() {
 
     <h2>Daily plan (about 60–90 minutes)</h2>
     <div class="card bn"><ol class="tips">
-      <li><b>সকাল (৩০ মিনিট):</b> আজকের list একবার পড়ো। প্রতিটা word 🔊 দিয়ে শোনো, জোরে বলো, বাংলা অর্থ মিলিয়ে নাও।</li>
-      <li><b>Flashcards (২০ মিনিট):</b> যেটা পারো "জানি", যেটা পারো না "জানি না"। "জানি না" গুলো Weak list এ জমা হবে।</li>
-      <li><b>রাতে Quiz (১৫ মিনিট):</b> আজকের quiz দাও, ৮০%+ পেলে "Mark day as done"।</li>
+      <li><b>ধাপে ধাপে:</b> প্রতিদিনের word ${PART}টা করে part এ ভাগ করা। Part 1 এর ${PART}টা মুখস্থ করো, তারপর Flashcards, তারপর Part 1 Test।</li>
+      <li><b>৮০% নিয়ম:</b> Part test এ ৮০%+ পেলে পরের part খুলবে। না পেলে আবার flashcards দেখে test দাও।</li>
+      <li><b>দিনের শেষে ১টা Day Test:</b> সব part শেষ হলে পুরো দিনের ৩০ প্রশ্নের test। ৮০%+ পেলে দিন done।</li>
       <li><b>Spaced revision (১০ মিনিট):</b> প্রতিদিন আগের দিনের আর ৩ দিন আগের দিনের quiz একবার দাও (Day পেজে বাটন আছে)। সাথে Weak list এর flashcards।</li>
       <li><b>Tip:</b> IELTS Reading এ প্রশ্নে এক শব্দ থাকে, passage এ তার synonym। তাই শুধু অর্থ নয়, "এই শব্দটা অন্যভাবে কী বলা যায়" ভাবো। প্রতিদিন ৫টা word দিয়ে নিজে বাক্য বানাও।</li>
     </ol></div>
@@ -83,24 +88,44 @@ function home() {
     <div class="days">${days}</div>`;
 }
 
-function dayView(d) {
-  const ws = dayWords(d), rev = REVISION[d];
-  const reviewBtns = !rev ? [d - 1, d - 3].filter(x => x >= 1).map(x => `<a class="btn" href="#/quiz/d${x}">↺ Review quiz: Day ${x}</a>`).join('') : '';
+const unlocked = (d, p) => p === 1 || !!S.passed[`d${d}p${p - 1}`];
+
+function dayView(d, p) {
+  const parts = dayParts(d), rev = REVISION[d];
+  const allPassed = parts.every((_, i) => S.passed[`d${d}p${i + 1}`]);
+  if (!p) { p = 1; while (p < parts.length && S.passed[`d${d}p${p}`]) p++; }
+  if (!unlocked(d, p)) p = 1;
+  const ws = parts[p - 1], key = `d${d}p${p}`, score = S.passed[key];
+  const steps = parts.map((pw, i) => {
+    const n = i + 1, k = `d${d}p${n}`, open = unlocked(d, n);
+    return `<a class="step ${n === p ? 'cur' : ''} ${S.passed[k] ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="#/day/${d}/${n}"` : ''}>
+      <b>Part ${n} ${S.passed[k] ? '✅' : open ? '' : '🔒'}</b><span>#${pw[0].id + 1}–${pw[pw.length - 1].id + 1}</span></a>`;
+  }).join('');
+  const reviewBtns = !rev ? [d - 1, d - 3].filter(x => x >= 1).map(x => `<a class="btn" href="#/quiz/d${x}">↺ Review test: Day ${x}</a>`).join('') : '';
   $app.innerHTML = `
     <a href="#/">← Plan</a>
     <h1>Day ${d} ${rev ? '<span class="pill">Revision</span>' : ''}</h1>
-    <p class="mut">${rev ? `Revise all words from Day ${rev[0]} to Day ${rev[1]}` : `${ws.length} new entries`} · learned ${knownIn(ws)}/${ws.length}</p>
-    <div class="btns">
-      <a class="btn pri" href="#/flash/d${d}">🃏 Flashcards</a>
-      <a class="btn pri" href="#/quiz/d${d}">📝 Quiz</a>
-      ${reviewBtns}
-      ${d === TOTAL_DAYS ? '<a class="btn" href="#/quiz/all">🏁 Final quiz: all words</a>' : ''}
-      <button id="done" class="${S.done[d] ? 'ok' : ''}">${S.done[d] ? '✅ Day done' : 'Mark day as done'}</button>
+    <p class="mut bn">${rev ? `Day ${rev[0]}–${rev[1]} এর সব word রিভিশন` : `${dayWords(d).length}টি word`}, ${parts.length}টি part এ ভাগ করা (প্রতিটায় ${PART}টি)। এক part এর test এ ৮০%+ পেলে পরের part খুলবে।</p>
+    <div class="steps">${steps}</div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 style="margin-top:0">Part ${p} <span class="mut" style="font-size:14px">(#${ws[0].id + 1}–${ws[ws.length - 1].id + 1}, ${ws.length} words)</span> ${score ? `<span class="pill">Test passed: ${score}%</span>` : ''}</h2>
+      <ol class="tips bn">
+        <li><b>মুখস্থ:</b> নিচের ${ws.length}টা word পড়ো, 🔊 শোনো, জোরে বলো। মুখস্থ হলে ☑ দাও।</li>
+        <li><b>শেখা:</b> <a href="#/flash/${key}">🃏 Flashcards</a> করো, যতক্ষণ না সব "জানি" হয়।</li>
+        <li><b>Test:</b> <a href="#/quiz/${key}">📝 Part ${p} Test</a> দাও (${ws.length} প্রশ্ন)। ৮০%+ পেলে Part ${p + 1 <= parts.length ? p + 1 : ''} খুলবে।</li>
+      </ol>
+      <div class="btns"><a class="btn pri" href="#/flash/${key}">🃏 Flashcards</a><a class="btn pri" href="#/quiz/${key}">📝 Part ${p} Test</a></div>
     </div>
-    <div class="list">${ws.map(rowHTML).join('')}</div>
+    <div class="list" style="margin-top:12px">${ws.map(rowHTML).join('')}</div>
+
+    <h2>Day ${d} final test</h2>
+    <div class="card bn">${allPassed
+      ? `সব part শেষ! এবার পুরো দিনের ৩০ প্রশ্নের test দাও। ৮০%+ পেলে দিন done হবে।<div class="btns"><a class="btn pri" href="#/quiz/d${d}">🏁 Day ${d} Test</a>${reviewBtns}${d === TOTAL_DAYS ? '<a class="btn" href="#/quiz/all">🏆 Final: all words</a>' : ''}</div>`
+      : `সব part এর test পাস করলে এখানে পুরো দিনের test খুলবে। (${parts.filter((_, i) => S.passed[`d${d}p${i + 1}`]).length}/${parts.length} part done)`}
+      ${S.done[d] ? '<p><b>✅ Day done</b></p>' : ''}</div>
     <div class="btns">${d > 1 ? `<a class="btn" href="#/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS ? `<a class="btn" href="#/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
   bindRows($app);
-  document.getElementById('done').onclick = () => { S.done[d] ? delete S.done[d] : S.done[d] = 1; save(); dayView(d); };
 }
 
 function allView(letter = '', q = '') {
@@ -133,7 +158,7 @@ function weakView() {
 function flashView(key) {
   const set = getSet(key);
   let cards = set.words.slice(), i = 0, flipped = false, ok = 0;
-  const back = set.day ? `#/day/${set.day}` : key === 'weak' ? '#/weak' : '#/all';
+  const back = set.day ? `#/day/${set.day}${set.part ? '/' + set.part : ''}` : key === 'weak' ? '#/weak' : '#/all';
   const draw = () => {
     if (!cards.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No cards.</div>`; return; }
     if (i >= cards.length) {
@@ -176,20 +201,24 @@ function makeQuestion(w, pool) {
 
 function quizView(key) {
   const set = getSet(key);
-  const qs = shuffle(set.words).slice(0, Math.min(set.words.length, key === 'all' ? 50 : 30));
+  const qs = shuffle(set.words).slice(0, set.part ? set.words.length : Math.min(set.words.length, key === 'all' ? 50 : 30));
   let i = 0, score = 0;
-  const back = set.day ? `#/day/${set.day}` : key === 'weak' ? '#/weak' : '#/';
+  const back = set.day ? `#/day/${set.day}${set.part ? '/' + set.part : ''}` : key === 'weak' ? '#/weak' : '#/';
   const draw = () => {
     if (!qs.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No questions.</div>`; return; }
     if (i >= qs.length) {
       const p = pct(score, qs.length);
+      const nParts = set.day ? dayParts(set.day).length : 0;
+      if (p >= 80 && set.part) { S.passed[key] = Math.max(S.passed[key] || 0, p); save(); }
+      if (p >= 80 && set.day && !set.part) { S.done[set.day] = 1; save(); }
       $app.innerHTML = `<a href="${back}">← Back</a><h1>Score: ${score}/${qs.length} (${p}%)</h1>
-        <div class="card bn">${p >= 80 ? '🎉 দারুণ! এই দিন done করে দাও।' : '💪 আরেকবার flashcards দেখে আবার quiz দাও। ভুলগুলো Weak list এ জমা আছে।'}</div>
+        <div class="card bn">${p >= 80 ? (set.part ? (set.part < nParts ? `🎉 পাস! Part ${set.part + 1} খুলে গেছে।` : '🎉 সব part শেষ! এবার Day test দাও।') : set.day ? `🎉 Day ${set.day} done!` : '🎉 দারুণ!') : '💪 ৮০% লাগবে। আবার flashcards দেখে test দাও। ভুলগুলো Weak list এ জমা আছে।'}</div>
         <div class="btns"><button class="pri" id="again">Retry</button>
-        ${set.day && p >= 80 ? `<button class="ok" id="mark">Mark Day ${set.day} as done</button>` : ''}
+        ${set.part && p >= 80 ? (set.part < nParts ? `<a class="btn ok" href="#/day/${set.day}/${set.part + 1}">Next: Part ${set.part + 1} →</a>` : `<a class="btn ok" href="#/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}
+        ${set.part && p < 80 ? `<a class="btn" href="#/flash/${key}">🃏 Flashcards</a>` : ''}
+        ${set.day && !set.part && p >= 80 && set.day < TOTAL_DAYS ? `<a class="btn ok" href="#/day/${set.day + 1}">Day ${set.day + 1} →</a>` : ''}
         <a class="btn" href="#/weak">Weak words</a></div>`;
       document.getElementById('again').onclick = () => quizView(key);
-      const m = document.getElementById('mark'); if (m) m.onclick = () => { S.done[set.day] = 1; save(); location.hash = '#/'; };
       return;
     }
     const w = qs[i], q = makeQuestion(w);
@@ -213,9 +242,9 @@ function quizView(key) {
 
 // ---------- router ----------
 function route() {
-  const [, view, arg] = (location.hash || '#/').split('/');
+  const [, view, arg, arg2] = (location.hash || '#/').split('/');
   window.scrollTo(0, 0);
-  if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return dayView(+arg);
+  if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return dayView(+arg, +arg2 || 0);
   if (view === 'all') return allView();
   if (view === 'weak') return weakView();
   if (view === 'flash') return flashView(arg || 'all');

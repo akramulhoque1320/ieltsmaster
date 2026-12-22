@@ -53,3 +53,10 @@ input[type=search]{width:100%;font:inherit;padding:11px 14px;border-radius:10px;
 .q{font-size:24px;font-weight:700;margin:6px 0}
 .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--pri2);color:var(--pri);font-weight:600}
 .row .sl{flex:none;min-width:38px;color:var(--mut);font-weight:600;font-size:14px;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.step{display:flex;flex-direction:column;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px}
+.step span{font-size:12px;color:var(--mut)}
+.step.cur{border:2px solid var(--pri)}
+.step.pass{background:var(--okb);border-color:var(--ok)}
+.step.lock{opacity:.5;cursor:not-allowed}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
