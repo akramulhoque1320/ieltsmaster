@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1b2030">
 <script>try{if(localStorage.getItem("vocab20-theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -35,9 +35,9 @@
 </nav>
 <footer>Progress is saved on this device.</footer>
 <script>(function(){var b=document.getElementById("themeBtn"),h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function u(){var l=h.classList.contains("light");b.textContent=l?"🌙":"☀️";m.content=l?"#ffffff":"#1b2030"}u();b.onclick=function(){h.classList.toggle("light");try{localStorage.setItem("vocab20-theme",h.classList.contains("light")?"light":"dark")}catch(e){}u()}})();</script>
-<script src="data.js?v=12"></script>
-<script src="syn_bn.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="data.js?v=13"></script>
+<script src="syn_bn.js?v=13"></script>
+<script src="app.js?v=13"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   const markTab = () => { const v = (location.hash.split('/')[1] || ''); document.querySelectorAll('.tabbar a, .topnav a').forEach(a => a.classList.toggle('on', (a.getAttribute('href').split('/')[1] || '') === v)); };

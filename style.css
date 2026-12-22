@@ -192,3 +192,7 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .top{position:sticky}
 #themeBtn{background:none;border:1px solid var(--line);border-radius:99px;width:36px;height:36px;padding:0;font-size:17px;line-height:1;cursor:pointer;color:var(--ink)}
 @media (max-width:640px){#themeBtn{position:absolute;right:12px;top:calc(8px + env(safe-area-inset-top))}}
+
+/* ---- no double-tap / input zoom on phones ---- */
+html,body,button,a,input,.wordcard{touch-action:manipulation}
+@media (max-width:640px){input,select,textarea{font-size:16px!important}}
