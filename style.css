@@ -149,3 +149,8 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
   .navbtns button{padding:11px 8px;font-size:15px}
   .flash{min-height:180px}.flash .big{font-size:21px}
 }
+/* synonym : bangla */
+.sy{white-space:nowrap}
+.sb{font-family:"Hind Siliguri",sans-serif;font-size:.8em;color:var(--mut);font-weight:400}
+.syn .sy{white-space:normal}
+.wsyn span small{font-family:"Hind Siliguri",sans-serif;font-size:.8em;font-weight:400;opacity:.85}

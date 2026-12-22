@@ -49,12 +49,13 @@ function getSet(key) {
   return { title: `Day ${d} Test`, words: dayWords(d), day: d };
 }
 
+const synLine = w => w.syn.map(x => `<span class="sy">${esc(x)}<small class="sb"> : ${esc(synBn(x))}</small></span>`).join('<span class="eq"> = </span>');
 function rowHTML(w) {
   return `<div class="row ${S.known[w.id] ? 'known' : ''}" data-id="${w.id}">
     <input type="checkbox" ${S.known[w.id] ? 'checked' : ''} title="Mark as learned">
     <span class="sl">${w.id + 1}.</span>
     <div><div class="w">${esc(w.word)}</div>
-      ${w.syn.length ? `<div class="syn">= ${w.syn.map(esc).join(' = ')}</div>` : ''}
+      ${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}
       <div class="bn">${esc(w.bn)}</div></div>
     <button class="spk" onclick="speak(${esc(JSON.stringify(w.word))})">🔊</button>
   </div>`;
@@ -172,7 +173,7 @@ function partView(d, n, showAll) {
       <div class="card wordcard" id="wc">
         <div class="wsl">#${w.id + 1}</div>
         <div class="big">${esc(w.word)}</div>
-        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}<small> : ${esc(synBn(x))}</small></span>`).join('')}</div>` : ''}
         <div class="wbn bn">${esc(w.bn)}</div>
         <p class="mut" style="font-size:12px;margin:14px 0 0">কার্ডে tap করলে পরের word</p>
       </div>
@@ -242,7 +243,7 @@ function flashView(key) {
       <p class="mut">Card ${i + 1}/${cards.length} · #${w.id + 1} <button id="shuf" style="padding:3px 9px;font-size:12px">🔀 Shuffle</button></p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
       <div class="card flash" id="fc">
         <div class="big">${esc(w.word)}</div>
-        ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${w.syn.map(esc).join(' = ')}</div>` : ''}<div class="bn">${esc(w.bn)}</div></div>` : '<p class="mut">Tap the card to see the answer</p>'}
+        ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}<div class="bn">${esc(w.bn)}</div></div>` : '<p class="mut">Tap the card to see the answer</p>'}
       </div>
       <div class="btns" style="justify-content:center">
         <button onclick="speak(${esc(JSON.stringify(w.word))})">🔊</button>
@@ -346,7 +347,7 @@ function quizView(key) {
     const finish = (ok, note) => {
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${note ? ` <span class="mut">${note}</span>` : ''}
-        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b> = ${w.syn.map(esc).join(' = ')}<br>${esc(w.bn)}</p></div>
+        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b> = ${synLine(w)}<br>${esc(w.bn)}</p></div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
       const nx = document.getElementById('nx'); nx.onclick = () => { i++; draw(); }; nx.focus();
     };
