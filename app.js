@@ -11,9 +11,8 @@ const PASS_DAY = 90;                   // day test: % needed
 const PART_MISS = 1;                   // part test: at most 1 mistake (29/30)
 const partNeed = nq => nq - PART_MISS;
 const SEC_PER_Q = 40;                  // day test: 40 s per question
-const PART_TWIST = 10;                 // part test = 15 tick + 15 write + 10 twisted = 40 marks
-const partQ = n => n * 2 + Math.min(PART_TWIST, n);
-const PART_MIN = 20;                   // part test time in minutes
+const partQ = n => n * 2;              // part test = 15 synonym + 15 twisted = 30 marks, all tick
+const PART_MIN = 15;                   // part test time in minutes
 let TIMER = null;
 let perDay, NEW_DAYS, TOTAL_DAYS, REVISION;
 function setPlan() {
@@ -106,12 +105,11 @@ function home() {
     <h2>কিভাবে পড়বে</h2>
     <div class="card bn"><ol class="tips">
       <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
-      <li><b>Part Test (৪০ প্রশ্ন, ৪০ মার্ক, ${PART_MIN} মিনিট):</b> Section A: ১৫টা টিক → Section B: ১৫টা synonym লেখা → Section C: ১০টা ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন। তিন রকম প্রশ্ন আসবে:
-        <br>✅ <b>টিক:</b> word দেখে সঠিক synonym এ টিক দাও
-        <br>✍️ <b>লেখো:</b> word দেখে একটা synonym নিজে লেখো
-        <br>🇧🇩 <b>বাংলা → English:</b> বাংলা অর্থ দেখে English word লেখো</li>
-      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৪০ প্রশ্ন)।</li>
-      <li><b>৩৯/৪০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। ৪০ এর মধ্যে ৩৯ না পেলে পরের part খুলবে না। ভুলগুলো পড়ে আবার পুরো ৪০ মার্কের exam।</li>
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
+        <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
+        <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
+      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
+      <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। ৩০ এর মধ্যে ২৯ না পেলে পরের part খুলবে না। ভুলগুলো পড়ে আবার পুরো ৩০ মার্কের exam।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${PASS_DAY}%+</b> পেলে পরের Day খুলবে।</li>
       <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
     </ol></div>
@@ -154,7 +152,7 @@ function partView(d, n, showAll) {
   const head = `<a href="#/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা টিক প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
@@ -266,69 +264,42 @@ function flashView(key) {
 // ---------- exam ----------
 const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[’']/g, '').replace(/[^a-z0-9%]+/g, ' ').trim()
   .replace(/^(to|a|an|the) /, '').replace(/ +/g, ' ');
-const forms = list => list.flatMap(s => s.includes('/') ? [s, ...expandSlash(s)] : [s]).map(norm).filter(Boolean);
-function expandSlash(s) { // "own a business/company" -> "own a business", "own a company"
-  const m = s.match(/^(.*?)(\S+)\/(\S+)(.*)$/); return m ? [m[1] + m[2] + m[4], m[1] + m[3] + m[4]] : [];
-}
-function lev(a, b) {
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-  {
-    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
-  }
-  return dp[a.length][b.length];
-}
-function checkTyped(input, accepted) {
-  const x = norm(input); if (!x) return { ok: false };
-  for (const a of forms(accepted)) {
-    if (x === a) return { ok: true };
-    const tol = a.length >= 9 ? 2 : a.length >= 4 ? 1 : 0;
-    if (tol && lev(x, a) <= tol) return { ok: true, typo: a };
-  }
-  return { ok: false };
-}
-const shortish = s => s.split(' ').length <= 3 && s.length <= 24;
 
-function makeQuestion(w, want) {
-  const own = new Set([w.word, ...w.syn].map(norm));
-  const types = [];
-  if (w.syn.length) types.push('mcq');
-  if (w.syn.some(shortish) || shortish(w.word)) types.push('write');
-  types.push('twist');
-  if (shortish(w.word)) types.push('bn');
-  const type = types.includes(want) ? want : types[Math.random() * types.length | 0] || 'mcq';
-  if (type === 'mcq') {
-    const answer = w.syn[Math.random() * w.syn.length | 0];
-    const wrong = [];
-    for (const o of shuffle(VOCAB)) {
-      if (wrong.length === 3) break;
-      if (!o.syn.length || own.has(norm(o.word)) || o.syn.some(s => own.has(norm(s)))) continue;
-      const c = o.syn[0]; if (!wrong.includes(c) && c !== answer) wrong.push(c);
-    }
-    return { type, tag: '✅ টিক দাও', prompt: `“${w.word}” এর synonym কোনটি?`, answer, opts: shuffle([answer, ...wrong]) };
-  }
-  if (type === 'twist') return twistQuestion(w, own);
-  if (type === 'write') {
-    if (!w.syn.some(shortish)) // only long synonyms: show the synonym, write the main word
-      return { type, tag: '✍️ লেখো', prompt: `“${w.syn[0]}” এর synonym word টা লেখো`, accepted: [w.word], hint: w.word };
-    const hintWord = w.syn.filter(shortish).sort((a, b) => a.length - b.length)[0];
-    return { type, tag: '✍️ লেখো', prompt: `“${w.word}” এর একটা synonym লেখো`, accepted: w.syn, hint: hintWord };
-  }
-  return { type, tag: '🇧🇩 বাংলা → English', prompt: `${w.bn}`, sub: 'এই বাংলা অর্থের English word লেখো', accepted: [w.word, ...w.syn], hint: w.word, bn: true };
+// every question is a tick question: 'syn' (word -> synonym), 'bn' (Bangla -> English) or 'twist'
+function makeQuestion(w, kind) {
+  if (kind === 'twist') return twistQuestion(w);
+  if (kind === 'bn')
+    return { tag: '🇧🇩 বাংলা → English', prompt: w.bn, sub: 'এই বাংলা অর্থের English word কোনটি?', answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]), bn: true };
+  const answer = w.syn[Math.random() * w.syn.length | 0];
+  return { tag: '✅ টিক দাও', prompt: `“${w.word}” এর synonym কোনটি?`, answer, opts: shuffle([answer, ...others(w, 3, o => o.syn, [answer, answer, w.word])]) };
 }
-// pick options from other groups that share nothing with this word's group
-function others(own, n, pickFn, avoid = []) {
-  const out = [];
-  for (const o of shuffle(VOCAB)) {
-    if (out.length === n) break;
-    if (own.has(norm(o.word)) || o.syn.some(x => own.has(norm(x)))) continue;
-    const c = pickFn(o); if (c && !out.includes(c) && !avoid.includes(c)) out.push(c);
+// ---- confusing but wrong options ----
+// words of a group reduced to rough stems, and its Bangla words; groups that share either may mean the same, so never mix them
+const bnTok = w => w.bn.split(/[\s,;\/()।-]+/).filter(x => x.length > 1);
+const bnCount = {}; VOCAB.forEach(w => new Set(bnTok(w)).forEach(t => bnCount[t] = (bnCount[t] || 0) + 1));
+const enTok = w => [w.word, ...w.syn].flatMap(x => norm(x).split(' ')).filter(x => x.length > 3).map(x => x.slice(0, 5));
+const meaning = VOCAB.map(w => new Set([...[w.word, ...w.syn].map(norm), ...enTok(w), ...bnTok(w).filter(t => bnCount[t] <= 30), ...w.bn.split(/[,;\/]/).map(x => x.trim())]));
+const looks = {};                      // cache: normalised text, letter pairs, word count
+const look = t => looks[t] || (looks[t] = (x => { const p = ` ${x} `, set = new Set(); for (let i = 0; i < p.length - 1; i++) set.add(p.slice(i, i + 2)); return { x, set, n: x.split(' ').length, end: x.slice(-3) }; })(norm(t)));
+// how alike two options look: letters, word count, length, beginning and ending
+function alike(a, b) {
+  const p = look(a), q = look(b); let common = 0;
+  for (const t of p.set) if (q.set.has(t)) common++;
+  return 2 * common / (p.set.size + q.set.size) + (p.n === q.n ? .35 : 0) + (p.end === q.end ? .25 : 0)
+    + (p.x[0] === q.x[0] ? .15 : 0) - Math.min(.4, Math.abs(p.x.length - q.x.length) * .04);
+}
+// n wrong options that look like the texts in `like` (cycled); picked from the closest few so they change every time
+function others(w, n, pickFn, like) {
+  const own = meaning[w.id], out = [];
+  const cand = [...new Set(VOCAB.filter(o => { for (const t of meaning[o.id]) if (own.has(t)) return false; return true; }).flatMap(pickFn))];
+  for (let k = 0; k < n; k++) {
+    const t = like[k % like.length];
+    const top = cand.filter(c => !out.includes(c)).map(c => [alike(c, t), c]).sort((a, b) => b[0] - a[0]).slice(0, 6);
+    out.push(top[Math.random() * top.length | 0][1]);
   }
   return out;
 }
-function twistQuestion(w, own) {
+function twistQuestion(w) {
   const group = [w.word, ...w.syn];
   const kinds = ['rev'];
   if (group.length >= 3) kinds.push('syn2', 'odd');
@@ -336,20 +307,19 @@ function twistQuestion(w, own) {
   const tag = '🔄 ঘুরিয়ে-পেঁচিয়ে';
   if (kind === 'rev') {
     const s = w.syn[Math.random() * w.syn.length | 0];
-    const opts = shuffle([w.word, ...others(own, 3, o => o.word)]);
-    return { type: 'mcq', tag, prompt: `“${s}” কোন word এর synonym?`, answer: w.word, opts };
+    const opts = shuffle([w.word, ...others(w, 3, o => o.word, [w.word, w.word, s])]);
+    return { tag, prompt: `“${s}” কোন word এর synonym?`, answer: w.word, opts };
   }
   if (kind === 'syn2') {
     const s = w.syn[Math.random() * w.syn.length | 0];
     const answer = shuffle(group.filter(x => x !== s))[0];
-    const opts = shuffle([answer, ...others(own, 3, o => o.syn[0] || o.word)]);
-    return { type: 'mcq', tag, prompt: `“${s}” এর সাথে কোনটি একই অর্থের?`, answer, opts };
+    const opts = shuffle([answer, ...others(w, 3, o => o.syn, [answer, answer, s])]);
+    return { tag, prompt: `“${s}” এর সাথে কোনটি একই অর্থের?`, answer, opts };
   }
   const three = shuffle(group).slice(0, 3);
-  const answer = others(own, 1, o => o.syn[0] || o.word)[0];
-  return { type: 'mcq', tag, prompt: 'কোনটি বাকি তিনটির synonym নয়? (odd one out)', answer, opts: shuffle([...three, answer]) };
+  const answer = others(w, 1, o => o.syn, three)[0];
+  return { tag, prompt: 'কোনটি বাকি তিনটির synonym নয়? (odd one out)', answer, opts: shuffle([...three, answer]) };
 }
-const hintText = h => h.split(' ').map(t => t[0] + ' _'.repeat(Math.max(0, t.replace(/[^a-z]/gi, '').length - 1))).join('   ');
 
 function quizView(key) {
   const set = getSet(key);
@@ -357,14 +327,14 @@ function quizView(key) {
   const max = set.part || (set.day && !REVISION[set.day]) ? set.words.length : key === 'all' ? 50 : REVISION[set.day] ? 40 : 30;
   let qs, plan, sections = null;
   if (set.part) {
-    // Section A: every word as tick, Section B: every word as write, Section C: twisted synonym questions
-    const A = shuffle(set.words), B = shuffle(set.words), C = shuffle(set.words).slice(0, Math.min(PART_TWIST, set.words.length));
-    qs = [...A, ...B, ...C];
-    plan = [...A.map(() => 'mcq'), ...B.map(() => 'write'), ...C.map(() => 'twist')];
-    sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, A.length + B.length, 'Section B · synonym লেখো'], [A.length + B.length, qs.length, 'Section C · ঘুরিয়ে-পেঁচিয়ে']];
+    // all tick, every word once in each section. Section A: word -> synonym, Section B: twisted synonym questions
+    const A = shuffle(set.words), B = shuffle(set.words);
+    qs = [...A, ...B];
+    plan = [...A.map(() => 'syn'), ...B.map(() => 'twist')];
+    sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, qs.length, 'Section B · ঘুরিয়ে-পেঁচিয়ে']];
   } else {
     qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
-    plan = shuffle(qs.map((_, i) => ['mcq', 'write', 'bn', 'twist'][i % 4]));
+    plan = shuffle(qs.map((_, i) => ['syn', 'bn', 'twist'][i % 3]));
   }
   let i = 0, score = 0, ended = false;
   const wrongs = [];
@@ -389,42 +359,22 @@ function quizView(key) {
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
         <div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
-        ${q.type === 'mcq'
-          ? `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`
-          : `<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="এখানে English এ লেখো…">
-             <p class="mut" id="hint" style="min-height:1.4em;letter-spacing:1px"></p>
-             <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="hb">💡 Hint</button><button id="skip">জানি না</button></div>`}
+        <div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>
         <div id="fb"></div></div></div>`;
-    const finish = (ok, note) => {
+    const finish = ok => {
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
-      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${note ? ` <span class="mut">${note}</span>` : ''}
+      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>
         <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b> = ${synLine(w)}<br>${esc(w.bn)}</p></div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
       const nx = document.getElementById('nx'); nx.onclick = () => { i++; draw(); }; nx.focus();
     };
-    if (q.type === 'mcq') {
-      const btns = [...$app.querySelectorAll('.opts button')];
-      btns.forEach((b, idx) => b.onclick = () => {
-        const ok = q.opts[idx] === q.answer;
-        btns.forEach((x, j) => { x.disabled = true; if (q.opts[j] === q.answer) x.classList.add('right'); });
-        if (!ok) b.classList.add('wrong');
-        finish(ok);
-      });
-    } else {
-      const inp = document.getElementById('ans'); inp.focus();
-      let hinted = false;
-      const lock = () => { inp.disabled = true; ['chk', 'hb', 'skip'].forEach(id => document.getElementById(id).disabled = true); };
-      const submit = () => {
-        if (!inp.value.trim()) return inp.focus();
-        const r = checkTyped(inp.value, q.accepted); lock();
-        inp.classList.add(r.ok ? 'okin' : 'badin');
-        finish(r.ok, r.typo ? `(বানান: ${r.typo})` : hinted && r.ok ? '(hint নিয়ে)' : '');
-      };
-      document.getElementById('chk').onclick = submit;
-      inp.onkeydown = e => { if (e.key === 'Enter') submit(); };
-      document.getElementById('hb').onclick = () => { hinted = true; document.getElementById('hint').textContent = hintText(q.hint); inp.focus(); };
-      document.getElementById('skip').onclick = () => { lock(); finish(false); };
-    }
+    const btns = [...$app.querySelectorAll('.opts button')];
+    btns.forEach((b, idx) => b.onclick = () => {
+      const ok = q.opts[idx] === q.answer;
+      btns.forEach((x, j) => { x.disabled = true; if (q.opts[j] === q.answer) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      finish(ok);
+    });
   };
   const result = (timeUp) => {
     if (ended) return; ended = true; clearInterval(TIMER);

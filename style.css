@@ -97,11 +97,6 @@ button:active,.btn:active{transform:scale(.97)}
   .letters button{flex:none}
   input[type=search]{font-size:16px}
 }
-/* typed answers */
-input.ans{width:100%;font:inherit;font-size:18px;padding:13px 14px;margin-top:14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-input.ans:focus{outline:none;border-color:var(--pri)}
-input.ans.okin{border-color:var(--ok);background:var(--okb)}
-input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .fb{margin-top:12px;padding:12px 14px;border-radius:10px}
 .fb.good{background:var(--okb)}.fb.badfb{background:var(--badb)}
 .q.bn{font-family:"Hind Siliguri",sans-serif}
@@ -173,8 +168,6 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 .qcard .q{font-size:18px;line-height:1.3;margin:6px 0 2px;min-height:1.3em}
 .qcard .opts{grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
 .qcard .opts button{padding:9px 10px;font-size:15px;line-height:1.25;min-height:44px;word-break:break-word}
-.qcard input.ans{font-size:16px;padding:9px 12px;margin-top:10px}
-.qcard #hint{margin:4px 0 0;font-size:14px}
 .qcard .btns{margin:6px 0 0;gap:6px}
 .qcard .btns button{padding:8px 10px;font-size:14px}
 .qcard .fb{margin-top:8px;padding:8px 12px;font-size:14px}
