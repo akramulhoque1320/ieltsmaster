@@ -10,7 +10,7 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Robots-Tag: noindex');
-const ASK = 15000, LATE = 600, SHOW = 4000, READY = 3000, AWAY = 8000, MOST = 40, MARK = 2;   // milliseconds, players, points: +2 right, -2 wrong or no answer
+const ASK = 15000, LATE = 600, SHOW = 4000, READY = 3000, AWAY = 8000, MOST = 40, MARKS = [2, 5];   // milliseconds, players, points for one question: + right, - wrong, 0 no answer. The host picks one
 function stop($code, $msg) { http_response_code($code); echo json_encode(['error' => $msg]); exit; }
 
 $at = strpos(str_replace('\\', '/', __DIR__) . '/', '/public_html/');
@@ -36,9 +36,9 @@ function questions($b) {
     foreach ($q['o'] as $o) if (!textOk($o, 200)) stop(400, 'bad data');
     $out[] = ['w' => $q['w'], 'k' => $q['k'], 'id' => $q['id'], 'a' => $q['a'], 'o' => $q['o']];
   }
-  return [['c' => $in['c'], 'd' => $in['d']], $out];
+  return [['c' => $in['c'], 'd' => $in['d'], 'm' => in_array($in['m'] ?? 0, MARKS, true) ? $in['m'] : MARKS[0]], $out];
 }
-function player($name, $now) { return ['n' => $name, 's' => 0, 'got' => 0, 'ok' => 0, 'ms' => 0, 'bad' => [], 'seen' => $now, 'pick' => null]; }
+function player($name, $now, $team = 0) { return ['n' => $name, 't' => $team, 's' => 0, 'got' => 0, 'ok' => 0, 'ms' => 0, 'bad' => [], 'seen' => $now, 'pick' => null]; }
 function freshGame($info, $qs) { return ['r' => bin2hex(random_bytes(4)), 'info' => $info, 'st' => 'lobby', 'i' => 0, 'n' => count($qs), 'from' => 0, 'to' => 0]; }
 
 $do = $_GET['do'] ?? ''; $k = $_GET['k'] ?? ''; $token = $_SERVER['HTTP_X_TOKEN'] ?? '';
@@ -67,12 +67,22 @@ $qs = json_decode(file_get_contents("$dir/$k.q"), true);
 $was = json_encode($g); $now = (int) (microtime(true) * 1000);
 function keep() { global $f, $g, $was; $t = json_encode($g); if ($t === $was) return; ftruncate($f, 0); rewind($f); fwrite($f, $t); fflush($f); $was = $t; }
 
+// teams: 0 red, 1 blue. Somebody new goes to the smaller one; while waiting, the last to come changes sides if the numbers are not even
+function sizes() { global $g, $now; $n = [0, 0]; foreach ($g['ps'] as $p) if ($now - $p['seen'] < AWAY) $n[$p['t'] ?? 0]++; return $n; }
+function even() { global $g, $now;
+  while (true) {
+    $n = sizes(); if (abs($n[0] - $n[1]) < 2) return; $big = $n[0] > $n[1] ? 0 : 1; $move = null;
+    foreach ($g['ps'] as $t => $p) if ($now - $p['seen'] < AWAY && ($p['t'] ?? 0) === $big) $move = $t;
+    $g['ps'][$move]['t'] = 1 - $big;
+  }
+}
+
 if ($do === 'join') {
   $name = nameOf($b['n'] ?? '');
   if (count($g['ps']) >= MOST) stop(409, 'full');
   $have = array_map(fn($p) => mb_strtolower($p['n']), $g['ps']);
   for ($n = 2, $x = $name; in_array(mb_strtolower($x), $have, true); $n++) $x = "$name $n";
-  $t = bin2hex(random_bytes(12)); $g['ps'][$t] = player($x, $now); keep();
+  $t = bin2hex(random_bytes(12)); $n = sizes(); $g['ps'][$t] = player($x, $now, $n[1] < $n[0] ? 1 : 0); keep();
   echo json_encode(['k' => $k, 't' => $t]); exit;
 }
 if (!is_string($token) || !isset($g['ps'][$token])) stop(403, 'not in this game');
@@ -87,8 +97,7 @@ function advance() { global $g, $qs, $now;
       foreach ($g['ps'] as $p) if ($p['pick'] !== null) $any = true; elseif ($now - $p['seen'] < AWAY) $all = false;
       if ($now < $g['to'] && !($all && $any)) return;
       foreach ($g['ps'] as &$p) {
-        if ($p['pick'] === null) {           // somebody who has left or lost the net loses no points
-          $p['got'] = $g['to'] - $p['seen'] < AWAY ? -MARK : 0; $p['s'] += $p['got']; $p['ms'] += ASK; }
+        if ($p['pick'] === null) { $p['got'] = 0; $p['ms'] += ASK; }   // no answer: no points, none lost
         if ($p['pick'] === null || $p['pick'][0] !== $qs[$g['i']]['a']) $p['bad'][] = $g['i'];
       }
       unset($p); $g['st'] = 'show'; $g['to'] = min($now, $g['to']) + SHOW;
@@ -106,20 +115,21 @@ if ($do === 'start' || $do === 'again') {
   if ($do === 'again') {
     if ($g['st'] !== 'end' && $g['st'] !== 'lobby') stop(409, 'running');
     [$info, $qs] = questions($b); file_put_contents("$dir/$k.q", json_encode($qs));
-    $g = freshGame($info, $qs) + $g; foreach ($g['ps'] as &$p) $p = player($p['n'], $p['seen']); unset($p);
+    $g = freshGame($info, $qs) + $g; foreach ($g['ps'] as &$p) $p = player($p['n'], $p['seen'], $p['t'] ?? 0); unset($p);
   } elseif ($g['st'] === 'lobby') {
     foreach ($g['ps'] as $t => $p) if ($t !== $token && $now - $p['seen'] > 20000) unset($g['ps'][$t]);   // left while waiting
-    ask($now + READY);
+    even(); ask($now + READY);
   }
 } elseif ($do === 'ans') {
   $a = $b['a'] ?? null; $p = &$g['ps'][$token];
   if (!is_int($a) || $a < 0 || $a > 3) stop(400, 'bad data');
   if ($g['st'] === 'q' && ($b['i'] ?? null) === $g['i'] && $p['pick'] === null && $now >= $g['from']) {
-    $right = $a === $qs[$g['i']]['a']; if ($right) $p['ok']++;
-    $p['got'] = $right ? MARK : -MARK; $p['s'] += $p['got']; $p['ms'] += min(ASK, $now - $g['from']); $p['pick'] = [$a];
+    $right = $a === $qs[$g['i']]['a']; if ($right) $p['ok']++; $m = $g['info']['m'] ?? MARKS[0];
+    $p['got'] = $right ? $m : -$m; $p['s'] += $p['got']; $p['ms'] += min(ASK, $now - $g['from']); $p['pick'] = [$a];
   }
   unset($p); advance();
 } elseif ($post) stop(400, 'request');
+if ($g['st'] === 'lobby') even();
 keep();
 
 $me = $g['ps'][$token]; $q = $qs[$g['i']] ?? null; $list = $g['ps'];
@@ -128,7 +138,7 @@ unset($p);
 // same points: the quicker one is first
 uasort($list, fn($x, $y) => $y['s'] <=> $x['s'] ?: $x['ms'] <=> $y['ms']);
 $out = ['at' => $now, 'k' => $k, 'r' => $g['r'], 'st' => $g['st'], 'i' => $g['i'], 'n' => $g['n'], 'info' => $g['info'], 'host' => $token === $g['host'], 'ps' => []];
-foreach ($list as $t => $p) $out['ps'][] = ['n' => $p['n'], 's' => $p['s'], 'ok' => $p['ok'], 'on' => $now - $p['seen'] < AWAY, 'me' => $t === $token, 'h' => $t === $g['host'], 'in' => $p['pick'] !== null];
+foreach ($list as $t => $p) $out['ps'][] = ['n' => $p['n'], 't' => $p['t'] ?? 0, 's' => $p['s'], 'ok' => $p['ok'], 'on' => $now - $p['seen'] < AWAY, 'me' => $t === $token, 'h' => $t === $g['host'], 'in' => $p['pick'] !== null];
 if ($g['st'] === 'q' && $now < $g['from']) { $out['st'] = 'wait'; $out['left'] = $g['from'] - $now; }   // the question is not given out early
 elseif ($g['st'] === 'q') $out += ['left' => max(0, $g['to'] - LATE - $now), 'q' => ['w' => $q['w'], 'k' => $q['k'], 'o' => $q['o']], 'pick' => $me['pick'][0] ?? null];
 elseif ($g['st'] === 'show') $out += ['left' => max(0, $g['to'] - $now), 'q' => $q, 'pick' => $me['pick'][0] ?? null, 'got' => $me['got']];

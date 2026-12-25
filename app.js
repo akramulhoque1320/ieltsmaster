@@ -22,9 +22,9 @@ const PART = 15;                       // words per part, always 15
 const passDay = () => LIS ? 95 : 90;   // day test: % needed
 const partNeed = nq => nq - Math.max(1, Math.round(nq / 15)); // part test: 2 mistakes allowed in 30
 const REDO_OVER = 2;                   // listening: more mistakes than this in section A -> those words again before section B
-const secPerQ = () => LIS ? 30 : 40;   // day test: seconds per question
+const Q_SEC = 15, DAY_SEC = 12;        // seconds for one question: part tests (and part 1+2 tests), day tests
+const OVER_MS = 2200;                  // time over: the right answer stays this long, then the next question
 const partQ = n => n * 2;              // part test = 15 synonym + 15 twisted = 30 marks, all tick
-const PART_MIN = 15;                   // part test time in minutes
 let TIMER = null;
 let perDay, NEW_DAYS, TOTAL_DAYS, REVISION;
 function setPlan() {
@@ -168,21 +168,21 @@ function home() {
     <details class="fold bn"><summary>কিভাবে পড়বে</summary>
     <ol class="tips">
 ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাংলা অর্থ দেখো আর উচ্চারণ শোনো। বানানটা মুখস্থ করো।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> audio শুনে সঠিক spelling লিখবে।
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> audio শুনে সঠিক spelling লিখবে।
         <br>🐢 <b>Section A (১৫টা):</b> একটু ধীরে বলবে
         <br>🎧 <b>Section B (১৫টা):</b> একই word, স্বাভাবিক speed এ
         <br>🔁 Section A তে ${REDO_OVER} টার বেশি ভুল হলে ভুল word গুলো আবার লিখতে হবে, তারপর Section B। এতে মার্ক যোগ হয় না, ঘড়িও থেমে থাকে।
         <br>একটা অক্ষর ভুল হলেও ভুল, আসল IELTS এর মতো। বড়/ছোট হাতের অক্ষরে সমস্যা নেই।</li>
 ` : GR ? `      <li><b>Part 1 (১৫টা word):</b> card এ synonym, বাংলা অর্থ, English meaning আর উদাহরণ sentence দেখো। তারপর word টা দিয়ে নিজে একটা sentence বানাও।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক।
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> ৩০টাই টিক।
         <br>✅ <b>Synonym (১০টা):</b> word দেখে synonym এ টিক দাও
         <br>🇧🇩 <b>বাংলা (১০টা):</b> বাংলা অর্থ দেখে word এ টিক দাও
         <br>✏️ <b>Sentence (১০টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
 ` : `      <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
         <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
         <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
-`}      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
+`}      <li><b>সময়:</b> part test এ প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, Day Test এ ${bnNum(DAY_SEC)} সেকেন্ড। সময় শেষ হলে উত্তরটা ভুল ধরা হবে আর পরের প্রশ্ন নিজে থেকেই আসবে।</li>
 ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>Part 1 + 2 Test (৩০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৩০ মার্কের test, পাস ২৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
@@ -211,7 +211,7 @@ function dayView(d) {
   const card = (x, k) => {
     const pw = x.ws, nq = pairMarks(pw), sc = x.pair ? S.pr[gid(pw)] : passed(pw);
     return stepCard({ i: k, cls: x.pair ? 'pair' : '', name: x.name, href: x.href, open: x.open, score: x.done ? sc : 0, now: k === next && !doneAll, icon: x.pair ? '📝' : x.n,
-      sub: x.pair ? `${nq} মার্ক · ${Math.round(nq * secPerQ() / 60)} মিনিট` : `Word ${pw[0].id + 1}–${pw[pw.length - 1].id + 1}`,
+      sub: x.pair ? `${nq} মার্ক · প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড` : `Word ${pw[0].id + 1}–${pw[pw.length - 1].id + 1}`,
       note: x.done ? 'পাস' : x.open ? (x.pair ? `পাস ${partNeed(nq)}/${nq}` : 'শুরু করো →') : steps[k - 1].pair ? `আগে ${steps[k - 1].name}` : `আগে ${steps[k - 1].name} পাস করো` });
   };
   // listening: two parts and their test make one group; elsewhere all parts stand in one row
@@ -229,7 +229,7 @@ function dayView(d) {
       <a class="pcard final ${allPassed ? '' : 'lock'} ${doneAll ? 'pass' : ''} ${allPassed && !doneAll ? 'now' : ''}" style="--i:${steps.length}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
         <span class="flag">${doneAll ? '🏆' : allPassed ? '🏁' : '🔒'}</span>
         <div class="pt"><div class="pn">Day ${d} Test</div>
-          <div class="ps bn">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · ${Math.round(nDayQ * secPerQ() / 60)} মিনিট</div></div>
+          <div class="ps bn">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · প্রতি প্রশ্নে ${bnNum(DAY_SEC)} সেকেন্ড</div></div>
         <div class="pd bn">${doneAll ? '✓ শেষ' : allPassed ? `${passDay()}% পেলে Day ${d + 1} খুলবে` : `${steps.filter(x => x.done).length}/${steps.length} পাস হয়েছে`}</div></a>
     </div>
     <div class="btns">${d > 1 ? `<a class="btn" href="${H}/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="${H}/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
@@ -239,11 +239,11 @@ function dayView(d) {
 function partView(d, n, showAll) {
   const parts = dayParts(d);
   if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `${H}/day/${d}`; return; }
-  const ws = parts[n - 1], sc = passed(ws), mins = PART_MIN, nq = partQ(ws.length);
+  const ws = parts[n - 1], sc = passed(ws), nq = partQ(ws.length);
   const head = `<a href="${H}/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক), প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
@@ -255,7 +255,7 @@ function partView(d, n, showAll) {
     if (i >= ws.length) {
       $app.innerHTML = `${head}<div class="card bn" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🎉</div>
         <b>Part ${n} এর ${ws.length}টা word দেখা শেষ!</b><p class="mut">আরেকবার দেখতে চাইলে শুরু থেকে দেখো, নাহলে test দাও।</p>
-        <div class="btns" style="justify-content:center"><button id="again">↺ শুরু থেকে</button><button id="all">📋 সব একসাথে</button><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো (${mins} মিনিট)</a></div></div>`;
+        <div class="btns" style="justify-content:center"><button id="again">↺ শুরু থেকে</button><button id="all">📋 সব একসাথে</button><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
       document.getElementById('again').onclick = () => { i = 0; draw(); };
       document.getElementById('all').onclick = () => partView(d, n, true);
       return;
@@ -475,17 +475,18 @@ function quizView(key) {
   const miss = new Map();              // words still to be put right -> kind of question that went wrong
   const wrongs = [];
   const back = backOf(set, key);
-  const timed = !!set.day;
-  let left = set.part ? PART_MIN * 60 : qs.length * secPerQ();
-  const fmt = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  if (timed) {
-    clearInterval(TIMER);
+  const secs = !set.day ? 0 : set.part || set.pair ? Q_SEC : DAY_SEC;
+  let late = 0;                        // questions lost to the clock
+  clearInterval(TIMER);
+  // one clock for every question; over(): what happens when it runs out
+  const startClock = over => {
+    const end = Date.now() + secs * 1000;
     TIMER = setInterval(() => {
-      if (redo) return;
-      left--; const el = document.getElementById('clock'); if (el) { el.textContent = '⏱ ' + fmt(left); el.classList.toggle('hurry', left <= 60); }
-      if (left <= 0) { clearInterval(TIMER); for (; i < qs.length; i++) { wrongs.push(qs[i]); miss.set(qs[i], plan[i]); } result(true); }
-    }, 1000);
-  }
+      const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)), el = document.getElementById('clock');
+      if (el) { el.textContent = `⏱ ${t}s`; el.classList.toggle('hurry', t <= 5); }
+      if (!t) { clearInterval(TIMER); over(); }
+    }, 200);
+  };
   const draw = () => {
     if (!qs.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No questions.</div>`; return; }
     if (redo && redoAt >= redo.length) { redo = null; if (final) return result(); }
@@ -503,7 +504,7 @@ function quizView(key) {
     }
     const w = redo ? redo[redoAt] : qs[i], q = makeQuestion(w, redo ? miss.get(w) : plan[i]);
     $app.innerHTML = `<div class="quizwrap"><a href="${back}">← ${esc(set.title)}</a>
-      <p class="mut qhead"><span>${redo ? `🔁 ভুল word ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${timed && !final ? `<b id="clock" class="clock">⏱ ${fmt(left)}</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
+      <p class="mut qhead"><span>${redo ? `🔁 ভুল word ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${secs && !redo ? `<b id="clock" class="clock">⏱ ${secs}s</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b && !redo ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${!redo && sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
@@ -511,23 +512,25 @@ function quizView(key) {
         ${q.listen ? `<input class="ans" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="যা শুনলে তার spelling লেখো">
         <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>` : `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`}
         <div id="fb"></div></div></div>`;
-    const finish = (ok, typed) => {
-      logAnswer();
+    const finish = (ok, typed, over) => {
+      clearInterval(TIMER); logAnswer(); if (over && !ok) late++;
       if (redo) { if (ok) miss.delete(w); } else if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); miss.set(w, plan[i]); }
-      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
+      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : over ? '⏱ সময় শেষ' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
         <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p>${exLine(w)}</div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
-      const nx = document.getElementById('nx'); nx.onclick = () => { redo ? redoAt++ : i++; draw(); }; nx.focus();
+      const nx = document.getElementById('nx'); nx.onclick = () => { clearInterval(TIMER); redo ? redoAt++ : i++; draw(); }; nx.focus({ preventScroll: !!over });
+      // the next question comes by itself, but not while the page is out of sight
+      if (over) { const till = Date.now() + OVER_MS; TIMER = setInterval(() => { if (Date.now() >= till && !document.hidden) nx.click(); }, 100); }
     };
     if (q.listen) {
       const inp = document.getElementById('ans'), id = x => document.getElementById(x);
       const say = rate => { speak(w.word, rate); if (!inp.disabled) inp.focus(); };
-      const answer = typed => { if (inp.disabled) return; inp.disabled = id('chk').disabled = id('skip').disabled = true; const ok = spellOk(typed, w); inp.classList.add(ok ? 'okin' : 'badin'); finish(ok, typed); };
+      const answer = (typed, over) => { if (inp.disabled) return; inp.disabled = id('chk').disabled = id('skip').disabled = true; const ok = spellOk(typed, w); inp.classList.add(ok ? 'okin' : 'badin'); finish(ok, typed, over); };
       const submit = () => inp.value.trim() ? answer(inp.value.trim()) : inp.focus();
       id('play').onclick = () => say(q.rate); id('slow').onclick = () => say(.5);
       id('chk').onclick = submit; id('skip').onclick = () => answer('');
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
-      say(q.rate); return;
+      say(q.rate); if (secs && !redo) startClock(() => answer(inp.value.trim(), true)); return;
     }
     const btns = [...$app.querySelectorAll('.opts button')];
     btns.forEach((b, idx) => b.onclick = () => {
@@ -536,8 +539,9 @@ function quizView(key) {
       if (!ok) b.classList.add('wrong');
       finish(ok);
     });
+    if (secs && !redo) startClock(() => { btns.forEach((x, j) => { x.disabled = true; if (q.opts[j] === q.answer) x.classList.add('right'); }); finish(false, '', true); });
   };
-  const result = (timeUp) => {
+  const result = () => {
     if (ended && !final) return; ended = true; clearInterval(TIMER);
     wrongs.forEach(w => setWeak(w.id));
     const p = pct(score, qs.length) || 1;
@@ -548,7 +552,7 @@ function quizView(key) {
     if (pass && set.pair) { const g = gid(set.words); S.pr[g] = Math.max(S.pr[g] || 0, p); save(); }
     if (pass && set.day && !set.part && !set.pair) { S.dn[`${S.ppd}-${set.day}`] = 1; save(); }
     const step = set.part || set.pair, nextStep = step ? daySteps(set.day).find(x => !x.done) : null;
-    $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} মার্ক (${pct(score, qs.length)}%)</h1>
+    $app.innerHTML = `<a href="${back}">← Back</a>${late && !final ? `<p class="bn" style="color:var(--bad);font-weight:600">⏱ ${bnNum(late)}টা প্রশ্নে সময় শেষ হয়ে গিয়েছিল।</p>` : ''}<h1>Score: ${score}/${qs.length} মার্ক (${pct(score, qs.length)}%)</h1>
       <div class="card bn">${pass ? (score < needMarks ? '✓ ভুলগুলো সব ঠিক করেছ। ' : '') + (step ? (nextStep ? `🎉 পাস! এবার ${nextStep.name}।` : `🎉 সব part শেষ! এবার Day ${set.day} Test দাও।`) : set.day ? `🎉 Day ${set.day} done! Day ${set.day + 1} খুলে গেছে।` : '🎉 দারুণ!') : `${final ? `আর ${uniqW.length}টা word বাকি।` : `পাস ${needMarks}/${qs.length}, পেয়েছ ${score}।`} পুরো test আবার দিতে হবে না। নিচের <b>${uniqW.length}টা word</b> পড়ো, তারপর শুধু এগুলো আবার দাও। সব ঠিক হলেই পাস।`}</div>
       <div class="btns">${pass ? '<button id="again">Retry</button>' : ''}
       ${step && pass ? (nextStep ? `<a class="btn ok" href="${nextStep.href}">Next: ${nextStep.name} →</a>` : `<a class="btn ok" href="${H}/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}

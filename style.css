@@ -325,10 +325,10 @@ textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;bor
 .ghero{margin:12px 0 16px;padding:26px 18px;border-radius:22px;text-align:center;color:#fff}.ghero h1{margin:0 0 4px}.ghero p{margin:4px 0}
 .gbig{font-size:clamp(46px,14vw,84px);font-weight:800;letter-spacing:.04em;line-height:1.15}
 .gname{display:block;font-weight:600;margin:14px 0}.gname input,.gkey{display:block;width:100%;box-sizing:border-box;padding:11px 14px;font-family:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px}.gname input{margin-top:6px;font-size:17px;max-width:420px}.gname input:focus,.gkey:focus{outline:0;border-color:#0b7f6c}
-.gtwo{display:grid;grid-template-columns:1fr 1fr;gap:14px}.gtwo h2{margin:0 0 12px;font-size:19px}.gtwo form{display:flex;flex-direction:column;gap:12px}.gtwo button.pri{margin-top:auto}
+.gone{max-width:460px;margin:0 auto}#gmake{width:100%;margin-top:14px}.gtwo{display:grid;grid-template-columns:1fr 1fr;gap:14px}.gtwo h2{margin:0 0 12px;font-size:19px}.gtwo form{display:flex;flex-direction:column;gap:12px}.gtwo button.pri{margin-top:auto}
 .gkey{text-align:center;font-size:32px;font-weight:700;letter-spacing:.08em}
 .gset{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gset label{font-weight:600;font-size:14px}.gset select{width:100%;margin-top:5px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.gsize{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gsize button{display:flex;flex-direction:column;align-items:center;padding:9px 4px}.gsize small{color:var(--mut);font-weight:400}.gsize [aria-checked=true]{border-color:#0b7f6c;background:#e5f5f1}
+.gsize{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gmark{grid-template-columns:repeat(2,1fr)}.gsize button{display:flex;flex-direction:column;align-items:center;padding:9px 4px}.gsize small{color:var(--mut);font-weight:400}.gsize [aria-checked=true]{border-color:#0b7f6c;background:#e5f5f1}
 .gps{display:flex;flex-wrap:wrap;gap:9px}.gp{padding:8px 15px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;animation:gpop .35s}.gp.me{border-color:#0b7f6c;background:#e5f5f1}
 @keyframes gpop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}}
 .gwait{text-align:center;padding:16vh 0;font-size:24px}.gcount{font-size:130px;font-weight:800;line-height:1.1;color:#0b7f6c}
@@ -369,3 +369,13 @@ textarea.ans{margin-top:12px;font-size:17px;border-width:2px;resize:none}textare
 .gpts{font-weight:700;padding:2px 11px;border-radius:99px;background:#e5f5f1;color:#0b5f63}.gs.neg{color:var(--bad)}
 .gleave{padding:8px 18px;font-size:14px;color:#fff!important;background:rgba(10,52,62,.55);border-color:rgba(255,255,255,.35)}
 .gaming footer{display:none}
+/* team red and team blue */
+.gps.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.gside{border-radius:14px;padding:14px;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-width:0;min-height:120px}.gside>div{flex:1 0 100%;display:flex;justify-content:space-between;align-items:center;font-size:18px}.gside strong{font-size:34px;line-height:1}.gside .gp{max-width:100%;overflow-wrap:anywhere;padding:6px 12px}
+.t0{background:#c93a30}.t1{background:#0f6fa8}
+.gteams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0;color:#fff;text-align:left}.gteams>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;min-width:0}.gteams b,.gteams small{display:block;line-height:1.25}.gteams small{font-size:12px}.gteams strong{font-size:26px;line-height:1;white-space:nowrap}
+.gboard .tm0{border-left:7px solid #c93a30}.gboard .tm1{border-left:7px solid #0f6fa8}
+@media (max-width:400px){.gteams>div{padding:7px 10px}.gteams strong{font-size:22px}.gside{padding:11px}.gside>div{font-size:16px}}
+@media (max-height:480px) and (orientation:landscape){.gplay .gteams{margin-top:4px;gap:8px}.gplay .gteams>div{padding:2px 12px}.gplay .gteams small{display:inline;margin-left:8px}.gplay .gteams b{display:inline}.gplay .gteams strong{font-size:18px}}
+/* phone held sideways: question and all four answers on one screen */
+@media (max-height:480px) and (orientation:landscape){.gplay .gtop{margin:0}.gplay .gclock{margin-top:2px}.gplay .gask{margin:4px 0;padding:0}.gplay .gask .gw{font-size:26px;margin:0}.gplay .gask p{margin:0}.gplay .gopts{gap:8px;margin-top:6px}.gplay .gopts button{padding:8px 12px;min-height:48px}.gaming .top{padding-top:4px;padding-bottom:4px}.gaming #app{padding-top:8px}}
+@media (max-width:400px){.gset select{padding-left:8px;padding-right:4px;font-size:16px}}

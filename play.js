@@ -63,12 +63,15 @@ function gameQs(c, d, size) {
 }
 const setupHTML = info => `<div class="gset"><label class="bn">কোন word?<select id="gc"><option value="v">IELTS Vocab</option><option value="g" ${info && info.c === 'g' ? 'selected' : ''}>GRE Vocab</option></select></label>
   <label class="bn">কোন Day?<select id="gd"></select></label></div>
-  <div class="gsize" role="radiogroup" aria-label="কয়টা প্রশ্ন">${Object.entries(GAME_SIZES).map(([k, [n, a, b]]) => `<button type="button" role="radio" data-size="${k}" aria-checked="${k === 'day'}"><b class="bn">${n}</b><small class="bn">${a + b}টা প্রশ্ন</small></button>`).join('')}</div>`;
+  <div class="gsize" role="radiogroup" aria-label="কয়টা প্রশ্ন">${Object.entries(GAME_SIZES).map(([k, [n, a, b]]) => `<button type="button" role="radio" data-size="${k}" aria-checked="${k === 'day'}"><b class="bn">${n}</b><small class="bn">${a + b}টা প্রশ্ন</small></button>`).join('')}</div>
+  <div class="gsize gmark" role="radiogroup" aria-label="প্রতি প্রশ্নে কত point">${[2, 5].map(m => `<button type="button" role="radio" data-mark="${m}" aria-checked="${m === (info && info.m || 2)}"><b>+${m} / −${m}</b><small class="bn">সঠিক / ভুল</small></button>`).join('')}</div>`;
 function setupWire(info) {                   // returns what was chosen
   const el = x => document.getElementById(x), days = () => { el('gd').innerHTML = Array.from({ length: gameDays(el('gc').value) }, (_, i) => `<option value="${i + 1}">Day ${i + 1}</option>`).join(''); };
   let size = 'day'; days(); if (info) el('gd').value = info.d; el('gc').onchange = days;
   $app.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { size = b.dataset.size; $app.querySelectorAll('[data-size]').forEach(x => x.setAttribute('aria-checked', x === b)); });
-  return () => { const c = el('gc').value, d = +el('gd').value; return { info: { c, d }, qs: gameQs(c, d, size) }; };
+  let m = info && info.m || 2;
+  $app.querySelectorAll('[data-mark]').forEach(b => b.onclick = () => { m = +b.dataset.mark; $app.querySelectorAll('[data-mark]').forEach(x => x.setAttribute('aria-checked', x === b)); });
+  return () => { const c = el('gc').value, d = +el('gd').value; return { info: { c, d, m }, qs: gameQs(c, d, size) }; };
 }
 const GAME_ERR = e => ({ 404: 'এই key তে কোনো game নেই। Host এর কাছ থেকে key আবার দেখে নাও।', 409: 'এই game এ আর জায়গা নেই।', 429: 'অনেকবার চেষ্টা হয়েছে। কাল আবার চেষ্টা করো।' })[e.code] || 'Server এ যাওয়া গেল না। Internet দেখে আবার চেষ্টা করো।';
 
@@ -79,23 +82,26 @@ function playView(key) {
   if (key.length === 6 && location.hash !== `#/play/${key}`) return location.replace(`#/play/${key}`);
   if (key && seat().k === key) return gameRoom(key);
   if (!DB) { $app.innerHTML = '<a href="#/">← Home</a><h1>🎮 Vocab Game</h1><div class="card bn">Game টা শুধু ielts.wonderkdc.com এ চলে।</div>'; return; }
-  const name = ME ? ME.n : seat().n || '', old = seat();
-  $app.innerHTML = `<a href="#/">← Home</a><section class="ghero"><h1>🎮 Vocab Game</h1><p class="bn">একই প্রশ্ন, একই সময়ে, সবাই একসাথে। প্রতি প্রশ্নে ১৫ সেকেন্ড।</p><p class="bn"><b>সঠিক +2 · ভুল বা সময় শেষ −2</b>${ME ? ` · তোমার মোট ⭐ ${pts(gamePts())}` : ''}</p></section>
-    ${old.k && !old.done ? `<a class="card row road" href="#/play/${old.k}"><span>↩️</span><div><b class="bn">আগের game এ ফেরো</b><div class="mut bn">${keyText(old.k)} · আগের score থাকবে</div></div><span class="ar">→</span></a>` : ''}
+  const name = ME ? ME.n : seat().n || '';
+  $app.innerHTML = `<a href="#/">← Home</a><section class="ghero"><h1>🎮 Vocab Game</h1><p class="bn">একই প্রশ্ন, একই সময়ে, সবাই একসাথে। প্রতি প্রশ্নে ১৫ সেকেন্ড।</p><p class="bn"><b>সঠিক হলে + · ভুল হলে − · উত্তর না দিলে 0</b>${ME ? ` · তোমার মোট ⭐ ${pts(gamePts())}` : ''}</p></section>
     <label class="bn gname" for="gn">তোমার নাম<input id="gn" type="text" maxlength="24" autocomplete="nickname" value="${esc(name.slice(0, 24))}"></label>
-    <div class="gtwo"><form class="card" id="gj"><h2 class="bn">🔑 Key দিয়ে ঢোকো</h2><input class="gkey" id="gk" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000-000" aria-label="Game key" value="${key ? key.length > 3 ? keyText(key) : key : ''}"><button class="pri bn">Join করো →</button></form>
-    <form class="card" id="gm"><h2 class="bn">👑 নতুন game বানাও</h2>${setupHTML(want)}<button class="pri bn">Key বানাও →</button></form></div>
+    <div class="${key ? 'gone' : 'gtwo'}"><form class="card" id="gj"><h2 class="bn">🔑 Key দিয়ে ঢোকো</h2><input class="gkey" id="gk" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000-000" aria-label="Game key" value="${key ? key.length > 3 ? keyText(key) : key : ''}"><button class="pri bn">Join করো →</button></form>
+    ${key ? '' : `<form class="card" id="gm"><h2 class="bn">👑 Host হয়ে game বানাও</h2>
+      <p class="bn mut" style="margin:0">কোন Day এর প্রশ্ন, কয়টা প্রশ্ন আর কত point, সব শুধু host ঠিক করবে। বাকিরা শুধু key দিয়ে ঢুকবে।</p>
+      ${want ? '' : '<button type="button" class="pri bn" id="ghost">আমি host →</button>'}<div id="gown" ${want ? '' : 'hidden'}>${setupHTML(want)}<button class="pri bn" id="gmake">Key বানাও →</button></div></form>`}</div>
     <p class="bn" id="ge" role="alert"></p>`;
-  const el = x => document.getElementById(x), chosen = setupWire(want), say = t => { el('ge').textContent = t; };
+  const el = x => document.getElementById(x), chosen = key ? null : setupWire(want), say = t => { el('ge').textContent = t; };
   const enter = async (form, act, k, body) => {
     const n = el('gn').value.trim(); if (!n) { say('আগে তোমার নাম লেখো।'); return el('gn').focus(); }
-    const b = form.querySelector('button.pri'); b.disabled = true; say('');
+    const b = form.querySelector('#gmake') || form.querySelector('button.pri'); b.disabled = true; say('');
     try { const x = await gameCall(act, k, { n, ...(body && body()) }); sit({ ...x, n }); if (b.isConnected) location.hash = `#/play/${x.k}`; if (location.hash === `#/play/${x.k}` && b.isConnected) gameRoom(x.k); }
     catch (e) { if (b.isConnected) { b.disabled = false; say(GAME_ERR(e)); } }
   };
   el('gk').oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v.length > 3 ? keyText(v) : v; };
   el('gj').onsubmit = e => { e.preventDefault(); const k = el('gk').value.replace(/\D/g, ''); if (k.length !== 6) { say('Key তে ৬টা সংখ্যা থাকে।'); return el('gk').focus(); } if (seat().k === k) return (location.hash = `#/play/${k}`); /* was in it: same seat, same score */ enter(e.target, 'join', k); };
-  el('gm').onsubmit = e => { e.preventDefault(); enter(e.target, 'new', '', chosen); };
+  if (key) return;
+  if (el('ghost')) el('ghost').onclick = e => { e.target.remove(); el('gown').hidden = false; };
+  el('gm').onsubmit = e => { e.preventDefault(); if (!el('gown').hidden) enter(e.target, 'new', '', chosen); };
 }
 
 // ---------- the room ----------
@@ -116,9 +122,13 @@ function gameRoom(k) {
   const leaveHTML = '<p style="text-align:center;margin-top:20px"><button class="bn gleave" id="gleave">🚪 বের হও</button></p>';
   const leaveWire = () => { const b = el('gleave'); if (b) b.onclick = () => { clearTimeout(wait); ROOM++; gameCall('leave', k).catch(() => {}); location.hash = '#/play'; }; };
   const onBack = () => { if (!here()) return document.removeEventListener('visibilitychange', onBack); if (!document.hidden) next(0); }; document.addEventListener('visibilitychange', onBack);
-  const what = () => `${g.info.c === 'g' ? 'GRE' : 'IELTS'} Vocab · Day ${g.info.d}`;
+  const what = () => `${g.info.c === 'g' ? 'GRE' : 'IELTS'} Vocab · Day ${g.info.d} · +${g.info.m || 2} / −${g.info.m || 2}`;
   const medal = n => ['🥇', '🥈', '🥉'][n] || n + 1;
-  const board = (ps, top = 5) => { const at = ps.findIndex(p => p.me), show = ps.slice(0, top); if (at >= top) show.push(ps[at]); return `<ol class="gboard">${show.map(p => { const n = ps.indexOf(p); return `<li class="${p.me ? 'me' : ''} ${p.on ? '' : 'off'}"><span class="gm">${medal(n)}</span><b>${esc(p.n)}</b>${p.me ? '<small class="bn">তুমি</small>' : ''}<span class="gs ${p.s < 0 ? 'neg' : ''}">${pts(p.s)}</span></li>`; }).join('')}</ol>`; };
+  // two teams, made even by the server. The points of a team are the points of its players together
+  const TEAM = ['Team Red', 'Team Blue'], both = () => g.ps.some(p => p.t) && g.ps.some(p => !p.t);
+  const sum = t => g.ps.reduce((a, p) => a + (p.t === t ? p.s : 0), 0), myTeam = () => (g.ps.find(p => p.me) || {}).t;
+  const teams = () => !both() ? '' : `<div class="gteams">${TEAM.map((n, t) => `<div class="t${t}"><span><b>${n}</b><small class="bn">${bnNum(g.ps.filter(p => p.t === t).length)} জন${myTeam() === t ? ' · তোমার team' : ''}</small></span><strong>${pts(sum(t))}</strong></div>`).join('')}</div>`;
+  const board = (ps, top = 5) => { const at = ps.findIndex(p => p.me), show = ps.slice(0, top); if (at >= top) show.push(ps[at]); return `<ol class="gboard">${show.map(p => { const n = ps.indexOf(p); return `<li class="${p.me ? 'me' : ''} ${p.on ? '' : 'off'} ${both() ? `tm${p.t}` : ''}"><span class="gm">${medal(n)}</span><b>${esc(p.n)}</b>${p.me ? '<small class="bn">তুমি</small>' : ''}<span class="gs ${p.s < 0 ? 'neg' : ''}">${pts(p.s)}</span></li>`; }).join('')}</ol>`; };
   const top = () => `<div class="gtop"><span>${g.i + 1}/${g.n}</span><span class="bn">${g.q && g.q.k === 'bn' ? 'Round ২ · English → বাংলা' : 'Round ১ · Synonym'}</span><span>⭐ ${pts((g.ps.find(p => p.me) || {}).s || 0)}</span></div>`;
   function tick() {                          // the clock between two answers of the server
     const s = Math.max(0, until - performance.now()), n = el('gsec'); if (!n) return;
@@ -130,7 +140,7 @@ function gameRoom(k) {
     const net = el('gnet'); if (net) net.textContent = '';
     if (first) { const s = seat(); if (s.done && s.done !== g.r) sit({ ...s, done: '' });   // the host started again
       clearInterval(TIMER); if (g.st === 'q') mine = g.pick; paint(); tick(); if (g.st === 'q' || g.st === 'wait') TIMER = setInterval(tick, 100); }
-    if (g.st === 'lobby') { const on = g.ps.filter(p => p.on); const list = on.sort((a, b) => b.h - a.h).map(p => `<span class="gp ${p.me ? 'me' : ''}">${p.h ? '👑 ' : ''}${esc(p.n)}</span>`).join(''); if (el('gps').dataset.x !== list) { el('gps').dataset.x = list; el('gps').innerHTML = list; } el('gct').textContent = `${bnNum(on.length)} জন ঢুকেছে`; }
+    if (g.st === 'lobby') { const on = g.ps.filter(p => p.on); const list = TEAM.map((n, t) => { const ps = on.filter(p => p.t === t).sort((a, b) => b.h - a.h); return `<div class="gside t${t}"><div><b>${n}</b><strong>${ps.length}</strong></div>${ps.map(p => `<span class="gp ${p.me ? 'me' : ''}">${p.h ? '👑 ' : ''}${esc(p.n)}</span>`).join('') || '<small class="bn">এখনো কেউ নেই</small>'}</div>`; }).join(''); if (el('gps').dataset.x !== list) { el('gps').dataset.x = list; el('gps').innerHTML = list; } el('gct').textContent = `${bnNum(on.length)} জন ঢুকেছে`; }
     if (g.st === 'q') { const on = g.ps.filter(p => p.on || p.in); el('gin').textContent = `${bnNum(on.filter(p => p.in).length)}/${bnNum(on.length)} জন উত্তর দিয়েছে`; }
   }
   function paint() {
@@ -140,16 +150,16 @@ function gameRoom(k) {
       const short = location.pathname.replace(/[^/]*$/, 'vocab'), link = `${location.origin}${short}/${k}`;
       $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><p class="bn">এই key সবাইকে দাও</p><div class="gbig">${keyText(k)}</div><p><b>${esc(location.host + short)}</b></p><p class="bn">${what()} · ${g.n}টা প্রশ্ন · প্রতিটা ১৫ সেকেন্ড</p></section>
         <div class="btns" style="justify-content:center"><button class="bn" id="gcopy">🔗 Link copy করো</button>${g.host ? '<button class="pri bn" id="gstart">▶ Game শুরু করো</button>' : ''}</div>
-        <p class="bn mut" id="gnet" role="alert" style="text-align:center">${g.host ? '' : 'Host শুরু করলেই game চালু হবে।'}</p><h2 class="bn" id="gct"></h2><div class="gps" id="gps"></div>${leaveHTML}`;
+        <p class="bn mut" id="gnet" role="alert" style="text-align:center">${g.host ? '' : 'Host শুরু করলেই game চালু হবে।'}</p><h2 class="bn" id="gct"></h2><div class="gps two" id="gps"></div>${leaveHTML}`;
       el('gcopy').onclick = async () => { try { await navigator.clipboard.writeText(link); el('gcopy').textContent = '✓ Copy হয়েছে'; } catch (e) { prompt('Link', link); } };
       if (g.host) el('gstart').onclick = e => act('start', {}, e.currentTarget);
     } else if (g.st === 'wait') $app.innerHTML = `<div class="gwait"><p class="bn">তৈরি হও!</p><div class="gcount" id="gsec"></div></div><p id="gnet" class="bn"></p>`;
     else if (g.st === 'q' || g.st === 'show') {
       const q = g.q, show = g.st === 'show', ok = show && g.pick === q.a, w = show && COURSES[g.info.c].words[q.id];
-      $app.innerHTML = `<div class="gplay ${show ? 'over' : ''}">${top()}${show ? '' : '<div class="gclock"><div class="bar"><i id="gbar"></i></div><b id="gsec"></b></div>'}
+      $app.innerHTML = `<div class="gplay ${show ? 'over' : ''}">${top()}${teams()}${show ? '' : '<div class="gclock"><div class="bar"><i id="gbar"></i></div><b id="gsec"></b></div>'}
         <div class="gask"><div class="gw">${esc(q.w)}</div><p class="bn">${q.k === 'bn' ? 'এর বাংলা অর্থ কোনটি?' : 'এর synonym কোনটি?'}</p></div>
         <div class="gopts">${q.o.map((o, n) => `<button data-a="${n}" class="${q.k === 'bn' ? 'bn ' : ''}${show ? n === q.a ? 'right' : n === g.pick ? 'wrong' : 'dim' : n === mine ? 'picked' : ''}" ${show || mine !== null ? 'disabled' : ''}><i>${'ABCD'[n]}</i><span>${esc(o)}</span></button>`).join('')}</div>
-        ${show ? `<div class="gres ${ok ? 'good' : 'badr'} bn" role="status"><b>${ok ? `✓ সঠিক! ${pts(g.got)}` : g.pick === null ? `⏰ সময় শেষ ${g.got ? pts(g.got) : ''}` : `✗ ভুল ${pts(g.got)}`}</b>${w ? `<span>${esc(w.word)}: ${esc(w.bn)}</span>` : ''}</div>${board(g.ps)}` : '<p class="bn mut" id="gin" style="text-align:center"></p>'}<p id="gnet" class="bn" role="alert"></p>${leaveHTML}</div>`;
+        ${show ? `<div class="gres ${ok ? 'good' : 'badr'} bn" role="status"><b>${ok ? `✓ সঠিক! ${pts(g.got)}` : g.pick === null ? '⏰ সময় শেষ · 0' : `✗ ভুল ${pts(g.got)}`}</b>${w ? `<span>${esc(w.word)}: ${esc(w.bn)}</span>` : ''}</div>${board(g.ps)}` : '<p class="bn mut" id="gin" style="text-align:center"></p>'}<p id="gnet" class="bn" role="alert"></p>${leaveHTML}</div>`;
       if (!show) $app.querySelectorAll('.gopts button').forEach(b => b.onclick = async () => {
         if (mine !== null) return; const i = g.i, r = g.r; mine = +b.dataset.a; b.classList.add('picked'); $app.querySelectorAll('.gopts button').forEach(x => x.disabled = true);
         if (!await act('ans', { i, a: mine }) && !await act('ans', { i, a: mine }) && here() && g.st === 'q' && g.i === i && g.r === r) { mine = null; b.classList.remove('picked'); $app.querySelectorAll('.gopts button').forEach(x => x.disabled = false); el('gnet').textContent = 'উত্তর যায়নি, আবার চাপো।'; }
@@ -157,7 +167,7 @@ function gameRoom(k) {
     } else {
       const s = seat(), words = g.bad.map(id => COURSES[g.info.c].words[id]).filter(Boolean), at = g.ps.findIndex(p => p.me), p3 = [1, 0, 2].filter(n => g.ps[n]), saved = ME || !DB;
       if (s.done !== g.r) { sit({ ...s, done: g.r }); if (saved) { useCourse(g.info.c); words.forEach(w => setWeak(w.id)); } }
-      $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><h1 class="bn">🏆 ফলাফল</h1><p class="bn">${what()}</p><div class="podium">${p3.map(n => `<div class="p${n + 1}"><span class="pm">${medal(n)}</span><b>${esc(g.ps[n].n)}</b><small>${pts(g.ps[n].s)}</small><i>${['1st', '2nd', '3rd'][n]}</i></div>`).join('')}</div></section>
+      $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><h1 class="bn">🏆 ${!both() ? 'ফলাফল' : sum(0) === sum(1) ? 'দুই team সমান!' : `${TEAM[sum(0) > sum(1) ? 0 : 1]} জিতেছে!`}</h1><p class="bn">${what()}</p>${teams()}<div class="podium">${p3.map(n => `<div class="p${n + 1}"><span class="pm">${medal(n)}</span><b>${esc(g.ps[n].n)}</b><small>${pts(g.ps[n].s)}</small><i>${['1st', '2nd', '3rd'][n]}</i></div>`).join('')}</div></section>
         <div class="card bn" style="text-align:center">তুমি <b>${bnNum(at + 1)} নম্বরে</b> · ${g.ps[at].ok}/${g.n} সঠিক · ⭐ ${pts(g.ps[at].s)}${saved ? `<br>তোমার profile এর মোট point: <b>${pts(gamePts() - g.ps[at].s)} → ${pts(gamePts())}</b>` : '<br><span class="mut">Login করে খেললে point profile এ জমা হয়।</span>'}</div>
         ${g.ps.length > 3 ? `<h2 class="bn">সবার score</h2>${board(g.ps, 99)}` : ''}
         ${g.host ? `<details class="fold" open><summary class="bn">🔁 একই key তে আবার খেলো</summary>${setupHTML(g.info)}<button class="pri bn" id="gagain" style="margin-top:12px">নতুন game →</button></details>` : '<p class="bn mut" style="text-align:center">Host আবার শুরু করলে এই page এই নতুন game আসবে।</p>'}<p id="gnet" class="bn" role="alert"></p>
