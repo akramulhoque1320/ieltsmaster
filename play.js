@@ -6,6 +6,7 @@ const keyText = k => `${k.slice(0, 3)}-${k.slice(3)}`;
 async function gameCall(act, k, body) {      // act '' reads the game
   const r = await fetch(`${AT}game.php?${act ? `do=${act}&` : ''}k=${k || ''}`, { method: act ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,   // a stuck request must not freeze the game
     headers: { 'X-Token': k && seat().k === k ? seat().t : '', ...(act ? { 'Content-Type': 'text/plain' } : {}) }, body: act ? b64(JSON.stringify(body || {})) : undefined });
+  if (!/json/.test(r.headers.get('content-type') || '')) throw Object.assign(new Error('not the game'), { gate: true });   // the browser check of the host, not an answer of the game: nobody loses the seat
   if (!r.ok) throw Object.assign(new Error('game ' + r.status), { code: r.status });
   return r.json();
 }
@@ -111,7 +112,9 @@ function gameRoom(k) {
   async function poll() {
     if (!here() || busy) return; busy = true;
     try { const x = await gameCall('', k); busy = false; if (here()) take(x); }
-    catch (e) { busy = false; if (!here()) return; if (e.code === 404 || e.code === 403) { sit({ n: seat().n }); return playView(k); } fails++; const n = el('gnet'); if (n && fails > 1) n.textContent = '⚠️ Internet দেখো, আবার চেষ্টা হচ্ছে…'; next(1500); }
+    catch (e) { busy = false; if (!here()) return; if (e.code === 404 || e.code === 403) { sit({ n: seat().n }); return playView(k); } fails++;
+      if (e.gate && fails > 2 && Date.now() - (+sessionStorage.getItem('gate') || 0) > 60000) { sessionStorage.setItem('gate', Date.now()); return location.reload(); }   // only a page load can pass that check; the room opens again by itself
+      const n = el('gnet'); if (n && fails > 1) n.textContent = '⚠️ Internet দেখো, আবার চেষ্টা হচ্ছে…'; next(1500); }
   }
   const act = async (a, body, btn) => { if (btn) btn.disabled = true; try { const x = await gameCall(a, k, body); if (here()) take(x); return true; } catch (e) { if (btn && here()) { btn.disabled = false; const n = el('gnet'); if (n) n.textContent = GAME_ERR(e); } return false; } };
   const leaveHTML = '<p style="text-align:center;margin-top:20px"><button class="bn gleave" id="gleave">🚪 বের হও</button></p>';

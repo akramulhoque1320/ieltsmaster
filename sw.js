@@ -1,5 +1,5 @@
 // Network first, cache fallback: always fresh when online, still works offline.
-const CACHE = 'vocab20-v40';
+const CACHE = 'vocab20-v41';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'syn_bn.js', 'listening.js', 'gre.js', 'basics.js', 'grammar.js', 'skills.js', 'exams.js', 'study.js', 'exam.js', 'boss.js', 'units.js', 'frames.js', 'account.js', 'play.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -7,6 +7,6 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || /\/(api|game)\.php/.test(e.request.url)) return;   // progress is never cached
   const same = new URL(e.request.url).origin === location.origin;
   e.respondWith(fetch(e.request, same ? { cache: 'no-cache' } : undefined).then(r => {
-    const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
+    if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r;   // an error page is never kept
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
