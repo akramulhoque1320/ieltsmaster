@@ -198,34 +198,41 @@ ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২�
   countUp();
 }
 
+// one step on the way: a ring that fills with the score, the step to do now stands out
+const stepCard = ({ i, cls = '', name, sub, note, href, open, score, now, icon }) => `<a class="pcard ${cls} ${score ? 'pass' : ''} ${open ? '' : 'lock'} ${now ? 'now' : ''}" style="--i:${i}" ${open ? `href="${href}"` : 'aria-disabled="true"'}>
+  ${ring(score || 0, score ? `<b><span data-n="${score}">${score}</span>%</b>` : `<b>${open ? icon : '🔒'}</b>`, 'sm')}
+  <div class="pt"><div class="pn">${name}</div><div class="ps bn">${sub}</div></div><div class="pd bn">${score ? '✓ ' : ''}${note}</div></a>`;
 function dayView(d) {
   if (!dayOpen(d)) { $app.innerHTML = `<a href="${H}">← Plan</a><div class="card bn" style="margin-top:12px">🔒 Day ${d} বন্ধ। আগে Day ${d - 1} এর Day Test এ ${passDay()}%+ পাও।<div class="btns"><a class="btn pri" href="${H}/day/${d - 1}">Day ${d - 1} এ যাও</a></div></div>`; return; }
   const parts = dayParts(d), rev = REVISION[d];
   const steps = daySteps(d), allPassed = dayReady(d), nDayQ = dayMarks(d);
-  const cards = steps.map((x, k) => {
-    const { n, open, ws: pw } = x, sc = passed(pw);
-    if (x.pair) { const nq = pairMarks(pw), sc = S.pr[gid(pw)]; return `<a class="pcard pair ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="${x.href}"` : ''}>
-      <div class="pn">${x.name}</div>
-      <div class="pi">${sc ? '✅' : open ? '📝' : '🔒'}</div>
-      <div class="ps">${nq} মার্ক · ${Math.round(nq * secPerQ() / 60)} মিনিট</div>
-      <div class="ps">${sc ? `Passed ${sc}%` : `পাস ${partNeed(nq)}/${nq}`}</div></a>`; }
-    return `<a class="pcard ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/part/${d}/${n}"` : ''}>
-      <div class="pn">Part ${n}</div>
-      <div class="pi">${sc ? '✅' : open ? '📖' : '🔒'}</div>
-      <div class="ps">${pw[0].id + 1}–${pw[pw.length - 1].id + 1} · ${pw.length} words</div>
-      <div class="ps">${sc ? `Passed ${sc}%` : open ? 'Open করো' : steps[k - 1].pair ? `আগে ${steps[k - 1].name} পাস করো` : `আগের part এ ${partNeed(partQ(PART))}/${partQ(PART)} লাগবে`}</div></a>`;
-  }).join('');
+  const next = steps.findIndex(x => !x.done), doneAll = isDone(d), n = steps.filter(x => x.done).length + (doneAll ? 1 : 0), p = pct(n, steps.length + 1);
+  const card = (x, k) => {
+    const pw = x.ws, nq = pairMarks(pw), sc = x.pair ? S.pr[gid(pw)] : passed(pw);
+    return stepCard({ i: k, cls: x.pair ? 'pair' : '', name: x.name, href: x.href, open: x.open, score: x.done ? sc : 0, now: k === next && !doneAll, icon: x.pair ? '📝' : x.n,
+      sub: x.pair ? `${nq} মার্ক · ${Math.round(nq * secPerQ() / 60)} মিনিট` : `Word ${pw[0].id + 1}–${pw[pw.length - 1].id + 1}`,
+      note: x.done ? 'পাস' : x.open ? (x.pair ? `পাস ${partNeed(nq)}/${nq}` : 'শুরু করো →') : steps[k - 1].pair ? `আগে ${steps[k - 1].name}` : `আগে ${steps[k - 1].name} পাস করো` });
+  };
+  // listening: two parts and their test make one group; elsewhere all parts stand in one row
+  const size = steps.some(x => x.pair) ? 3 : steps.length, groups = []; steps.forEach((x, k) => { if (k % size === 0) groups.push([]); groups[groups.length - 1].push(card(x, k)); });
+  const t = next < 0 ? null : steps[next], go = doneAll ? (d < TOTAL_DAYS ? { href: `${H}/day/${d + 1}`, name: `Day ${d + 1} এ যাও` } : null) : t ? { href: t.href, name: t.name } : { href: `${H}/quiz/d${d}`, name: `Day ${d} Test` };
   $app.innerHTML = `
     <a href="${H}">← Plan</a>
-    <h1>Day ${d} ${rev ? '<span class="pill">Revision</span>' : ''} ${isDone(d) ? '✅' : ''}</h1>
-    <p class="mut bn">${dayWords(d).length}টি word, ${parts.length}টি part। প্রতিটা part এ ${PART}টা word, test ${partQ(PART)}টা প্রশ্ন (${PART_MIN} মিনিট), পাস ${partNeed(partQ(PART))}/${partQ(PART)}।</p>
-    <div class="pgrid">${cards}
-      <a class="pcard final ${allPassed ? '' : 'lock'} ${isDone(d) ? 'pass' : ''}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
-        <div class="pn">🏁 Day ${d} Test</div><div class="pi">${isDone(d) ? '✅' : allPassed ? '📝' : '🔒'}</div>
-        <div class="ps">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · ${Math.round(nDayQ * secPerQ() / 60)} মিনিট</div>
-        <div class="ps">${isDone(d) ? 'Done!' : allPassed ? `${passDay()}%+ পেলে Day ${d + 1} খুলবে` : `আগের সব pass করলে খুলবে (${steps.filter(x => x.done).length}/${steps.length})`}</div></a>
+    <section class="hero dayhero">
+      <div class="htxt"><p class="bn mut">${doneAll ? '🎉 এই দিন শেষ!' : t ? `আর ${bnNum(steps.length + 1 - n)}টা ধাপ বাকি` : 'শেষ ধাপ!'}</p>
+        <h1>Day ${d} ${rev ? '<span class="pill">Revision</span>' : ''}</h1>
+        ${go ? `<a class="btn pri go bn" href="${go.href}">${go.name} →</a>` : ''}</div>
+      ${ring(p, `<b><span data-n="${p}">${p}</span>%</b><small class="bn">${n}/${steps.length + 1} ধাপ</small>`)}
+    </section>
+    <div class="flow">${groups.map(g => `<div class="lane" style="--n:${g.length}">${g.join('')}</div>`).join('')}
+      <a class="pcard final ${allPassed ? '' : 'lock'} ${doneAll ? 'pass' : ''} ${allPassed && !doneAll ? 'now' : ''}" style="--i:${steps.length}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
+        <span class="flag">${doneAll ? '🏆' : allPassed ? '🏁' : '🔒'}</span>
+        <div class="pt"><div class="pn">Day ${d} Test</div>
+          <div class="ps bn">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · ${Math.round(nDayQ * secPerQ() / 60)} মিনিট</div></div>
+        <div class="pd bn">${doneAll ? '✓ শেষ' : allPassed ? `${passDay()}% পেলে Day ${d + 1} খুলবে` : `${steps.filter(x => x.done).length}/${steps.length} পাস হয়েছে`}</div></a>
     </div>
     <div class="btns">${d > 1 ? `<a class="btn" href="${H}/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="${H}/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
+  countUp();
 }
 
 function partView(d, n, showAll) {
@@ -561,7 +568,6 @@ function courseInfo(c) {
 function menuView() {
   const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), g = courseInfo('g'), x = { v: a, l: b, g }[last];
   const h = new Date().getHours(), hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : h < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
-  const road = roadNow();
   $app.innerHTML = `${accountLine()}
     <section class="hero" data-c="${x.c}">
       <div class="htxt">
@@ -574,7 +580,6 @@ function menuView() {
     </section>
     <h2 class="bn">কোনটা practice করবে?</h2>
     <div class="tiles">
-      <a class="tile" data-c="r" href="#/road"><span class="ti">🛤️</span><div><b class="bn">০ থেকে ৬.৫ Roadmap</b><small class="bn">${road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`} · ${road.p}%</small></div><span class="ar">→</span></a>
       <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab, Listening, Grammar, Reading, Writing, Speaking</small></div><span class="ar">→</span></a>
       <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>
     ${ME ? '' : '<p class="bn" style="margin-top:22px"><a href="#/move">📱 অন্য ফোন বা কম্পিউটারে progress নাও →</a></p>'}`;
@@ -649,11 +654,12 @@ function ieltsView() {
   const row = x => `<a class="tile big" data-c="${x.c}" href="#/${x.c}">${ring(x.p, `<span class="ti">${x.icon}</span>`, 'sm')}
     <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
     <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
-  const g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
-  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><p class="bn"><a href="#/road">🛤️ কোথা থেকে শুরু করবে? ০ থেকে ৬.৫ Roadmap দেখো →</a></p><div class="tiles">${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${row(courseInfo('l'))}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
+  const road = roadNow(), g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
+  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${row(courseInfo('l'))}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
+  document.querySelector('footer').hidden = !!ME;   // with a login progress is not only on this device
   document.body.classList.toggle('menu', !c); document.body.dataset.c = c;
   document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : GR ? '📘' : '📚'} ${GR ? 'GRE' : 'IELTS'} ${COURSES[c].name}` : '🎓 IELTS & GRE';
   document.querySelectorAll('[data-v]').forEach(a => { a.href = a.dataset.v ? `#/${c}/${a.dataset.v}` : `#/${c}`; a.classList.toggle('on', a.dataset.v.split('/')[0] === (view || '')); });

@@ -269,3 +269,36 @@ textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;bor
 .login{max-width:300px;margin:12px auto;padding:16px}.login h1{font-size:18px;margin:0 0 4px}
 .login input:not([type=checkbox]){padding:9px 11px;margin-top:8px;font-size:15px}.login button{margin-top:10px;padding:9px}.login .chk{font-size:13px;margin-top:6px}.login #lm{font-size:13px;margin:6px 0 0;min-height:0}
 .code{font-size:14px;margin:6px 0 0}.code summary{cursor:pointer;color:var(--mut);font-size:13px}
+/* ---- day page and grammar topic: steps as a path ---- */
+.flow{margin-top:18px;display:grid;gap:26px}
+.lane{display:grid;grid-template-columns:repeat(min(var(--n),4),1fr);gap:26px}
+.flow .pcard{position:relative;gap:8px;padding:20px 12px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);animation:rise .45s calc(var(--i)*70ms) backwards;transition:transform .2s,box-shadow .2s,border-color .2s}
+.flow a.pcard[href]:hover{transform:translateY(-6px);border-color:var(--acc,var(--pri));box-shadow:0 14px 28px -16px rgba(60,50,20,.45)}
+.flow a.pcard[href]:active{transform:scale(.97)}
+.flow .ring.sm{width:84px;height:84px;transition:transform .25s}.flow a.pcard[href]:hover .ring{transform:scale(1.08)}
+.flow .ring .v{animation-delay:calc(var(--i)*70ms + .15s);animation-fill-mode:backwards}.flow .ring b{font-size:21px}
+.flow .pcard:not(.pass) .ring .v{stroke:transparent}
+.flow .pn{font-size:17px}.flow .pd{font-size:13px;font-weight:600;color:var(--mut);background:var(--bg);border-radius:99px;padding:3px 12px}
+.flow .pass{background:var(--card);border-color:var(--line)}.flow .pass .ring .v{stroke:var(--ok)}.flow .pass .pd{background:var(--okb);color:var(--ok)}
+.flow .pair:not(.pass){border-style:dashed}
+.flow .lock{opacity:1;color:var(--mut);background:none}.flow .lock .ring{opacity:.6}.flow .lock .pd{background:none}
+.flow .now{border:2px solid var(--acc,var(--pri))}.flow .now .ring{border-radius:50%;animation:pulse 2s infinite}.flow .now .ring b,.flow .now .pd{color:var(--acc,var(--pri))}
+/* the line from one step to the next, green once passed */
+.lane .pcard+.pcard::before{content:"";position:absolute;right:calc(100% + 1px);top:62px;width:26px;height:3px;background:var(--line);transform-origin:left;animation:grow .3s calc(var(--i)*70ms + .2s) backwards}
+.lane .pass+.pcard::before{background:var(--ok)}
+@keyframes grow{from{transform:scaleX(0)}}
+.flow .final{flex-direction:row;text-align:left;gap:16px;padding:18px 22px;border:1px solid var(--line)}
+.flow .final .pt{flex:1}.flow .final .pn{font-size:20px}.flow .final .flag{font-size:38px;line-height:1}
+.flow .final.now{border:2px solid var(--acc,var(--pri))}.flow .final.pass{background:var(--okb);border-color:var(--ok)}.flow .final.pass .pd{background:var(--ok);color:#fff}
+.flow .final[href]:hover .flag{animation:wave .5s ease-in-out}
+@keyframes wave{30%{transform:rotate(-14deg) scale(1.1)}70%{transform:rotate(12deg) scale(1.1)}}
+@media (min-width:641px){.lane .pcard:nth-child(3n+4)::before{content:none}.lane[style*="--n:4"] .pcard:nth-child(4)::before{content:""}}
+/* phone: a list with the line running down through the rings */
+@media (max-width:640px){
+  .flow,.lane{gap:12px}.lane{grid-template-columns:1fr}
+  .flow .pcard{flex-direction:row;text-align:left;padding:10px 14px 10px 10px;gap:12px;border-radius:16px}.flow .pt{flex:1;min-width:0}
+  .flow .ring.sm{width:58px;height:58px}.flow .ring b{font-size:15px}.flow .pn{font-size:16px}.flow .pd{font-size:12px;padding:3px 10px;max-width:40%;text-align:center}
+  .lane .pcard+.pcard::before{right:auto;left:38px;top:-14px;width:3px;height:14px;transform-origin:top;animation-name:growy}
+  .flow .final{padding:14px}.flow .final .pn{font-size:17px}.flow .final .flag{font-size:32px;width:52px;text-align:center}
+}
+@keyframes growy{from{transform:scaleY(0)}}

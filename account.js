@@ -1,8 +1,8 @@
 // ---------- login with name + username, same progress on every device ----------
 // API is api.php on our own hosting. GitHub Pages cannot run it, so there (and on this computer) the site works without login.
 // Each person is one record, { d: progress as text, t: time }, at an address made from username + a random code.
-// The code is made here at the first login, stays on the device and is shown in the portal; another device asks for it once.
-// The address cannot be listed or worked out without the code, so nobody can open the record of somebody else.
+// The code is made at the first login. The server hands it to a device that gives the right name with the username.
+// The address cannot be listed or worked out without the code, so a portal opens only with name + username.
 // taken/<hash of username> only says that a username is in use
 const DB = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? window.TEST_API || '' : 'api.php';
 const WHO = 'vocab20-user', GUEST = 'vocab20-state';
@@ -73,26 +73,32 @@ async function restoreDay1() {
   for (let i = 0; i < n; i++) { l.gp[i] = Math.max(l.gp[i] || 0, 93); if (i % 2) l.pr[i - 1] = Math.max(l.pr[i - 1] || 0, 93); }
   l.dn[`${n}-1`] = 1; ROOT.day1 = 1; save(); refresh();
 }
+// portals from the time of the own PIN: tell the server which name belongs to them, so they open without it too
+async function keepName() {
+  const me = ME; if (!me || me.k) return;
+  try { await ask('keep', await sha(me.u), { u: me.u, n: me.n, id: me.id }); if (ME === me) { me.k = 1; localStorage.setItem(WHO, JSON.stringify(me)); } } catch (e) {}
+}
 function sync() {
   if (!ME) return Promise.resolve();
   if (syncing) { again = true; return syncing; }
   clearTimeout(soon); soon = null; setSync('Save হচ্ছে…');
-  return syncing = syncOnce().then(() => { setSync('✓ সব device এ save আছে'); return restoreDay1(); }).catch(() => setSync('⚠️ Internet নেই, পরে save হবে'))
+  return syncing = syncOnce().then(() => { setSync('✓ সব device এ save আছে'); keepName(); return restoreDay1(); }).catch(() => setSync('⚠️ Internet নেই, পরে save হবে'))
     .finally(() => { syncing = null; if (again) { again = false; syncSoon(); } });
 }
 const syncSoon = () => { if (ME && !soon) soon = setTimeout(() => { soon = null; sync(); }, 2500); };
 
 const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
-// '' = in, 'code' = this username exists, its code is needed, 'wrong' = that code does not fit
+const ask = async (kind, uid, o) => { const r = await fetch(at(uid, kind), { method: 'POST', body: b64(JSON.stringify(o)), headers: { 'Content-Type': 'text/plain' } }); if (!r.ok) throw new Error('server ' + r.status); return r.json(); };
+// '' = in, 'name' = this username belongs to another name, 'wrong' = that code does not fit
 async function login(name, user, code, take) {
   const u = cleanUser(user), n = name.trim().replace(/\s+/g, ' '), uid = await sha(u); let id;
-  if (code) {
+  if (!code && (await fetchRow(uid, 'taken')).row) { const x = await ask('open', uid, { u, n }); if (!x) return 'name'; if (x.id) id = x.id; else code = x.c; }
+  if (id) { /* found by name */ } else if (code) {
     id = await secretId(u, '', code);
     if (!(await fetchRow(id)).row) { id = await secretId(u, name, code); if (!(await fetchRow(id)).row) return 'wrong'; }   // second try: portals from before had name + own PIN
   } else {
-    const used = await fetchRow(uid, 'taken'); if (used.row) return 'code';
     code = newCode(); id = await secretId(u, '', code);
-    const c = await putRow(uid, { u, n, c: code }, used.tag, 'taken'); if (c.status === 412) return 'code'; if (!c.ok) throw new Error('server ' + c.status);
+    const c = await putRow(uid, { u, n, c: code }, 'none', 'taken'); if (c.status === 412) return 'name'; if (!c.ok) throw new Error('server ' + c.status);
     const p = await putRow(id, { d: '{}', t: Date.now() }, 'none'); if (!p.ok) throw new Error('server ' + p.status);
   }
   const me = { u, n, id, c: code };
@@ -107,7 +113,7 @@ async function login(name, user, code, take) {
   load(); await sync(); return '';
 }
 async function logout() {
-  if (!confirm(`Logout করবে?${ME.c ? ` আবার ঢুকতে এই code লাগবে: ${ME.c}` : ''}`)) return;
+  if (!confirm(`Logout করবে? আবার ঢুকতে একই নাম (${ME.n}) ও username (${ME.u}) দিও।`)) return;
   await sync();
   if (!syncState.startsWith('✓') && !confirm('কিছু progress এখনো online এ save হয়নি। এই device এ থেকে যাবে, পরে login করলে save হবে। Logout করবে?')) return;
   localStorage.removeItem(WHO); ME = null; load(); location.hash = '#/'; route();
@@ -117,7 +123,7 @@ function loginView() {
   $app.innerHTML = `<div class="login card"><h1 class="bn">তোমার portal এ ঢোকো</h1>
     <form id="lf"><input id="ln" type="text" aria-label="নাম" placeholder="নাম" autocomplete="name" maxlength="40" required>
       <input id="lu" type="text" aria-label="Username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
-      <div id="lc" hidden><input id="lp" type="text" aria-label="Code" placeholder="তোমার code" autocomplete="off" autocapitalize="none" maxlength="40"></div>
+      <div id="lc" hidden><input id="lp" type="text" aria-label="PIN" placeholder="আগে PIN দিয়ে থাকলে সেটা" autocomplete="off" autocapitalize="none" maxlength="40"></div>
       ${hasGuest() ? '<label class="chk bn"><input type="checkbox" id="lt" checked> এই device এর আগের পড়া আমার</label>' : ''}
       <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form></div>`;
   const el = x => document.getElementById(x);
@@ -126,21 +132,21 @@ function loginView() {
     e.preventDefault(); const n = el('ln').value, u = el('lu').value, code = el('lp').value.trim(), msg = t => { if (el('lm')) el('lm').textContent = t; };
     if (!cleanName(n)) return msg('নাম লেখো।');
     if (!/^[a-z0-9_.-]{4,24}$/.test(cleanUser(u))) return msg('Username এ কমপক্ষে ৪টা English অক্ষর বা সংখ্যা দাও, ফাঁকা জায়গা ছাড়া।');
-    if (!el('lc').hidden && !code) return msg('Code টা লেখো।');
     el('lb').disabled = true; msg('একটু অপেক্ষা করো…');
     try {
       const r = await login(n, u, code, el('lt') && el('lt').checked);
       if (!r) return route();
-      el('lc').hidden = false; el('lp').focus();
-      msg(r === 'code' ? 'এই username এ portal আছে। তোমার হলে code দাও (আগের device এর Home এ আছে)। নাহলে অন্য username নাও।' : 'Code মিলছে না।');
+      el('lc').hidden = false;
+      msg(r === 'name' ? 'এই username অন্য নামে আছে। তোমার হলে আগের নামটাই লেখো, নাহলে অন্য username নাও।' : 'PIN মিলছে না।');
     } catch (x) { msg(/429/.test(x.message) ? 'অনেকবার চেষ্টা হয়েছে। কাল আবার চেষ্টা করো।' : 'Server এ যাওয়া যাচ্ছে না। Internet দেখে আবার চেষ্টা করো।'); }
     if (el('lb')) el('lb').disabled = false;
   };
 }
 const accountLine = () => ME ? `<p class="bn acct">👤 <b>${esc(ME.n)}</b> <span class="mut" id="sync">${esc(syncState)}</span> <button id="out">Logout</button></p>
-  ${ME.c ? `<details class="bn code"><summary>🔑 অন্য ফোন বা PC তে ঢুকতে</summary>Username <b>${esc(ME.u)}</b> · Code <b>${esc(ME.c)}</b><br><span class="mut">Code কাউকে দিও না।</span></details>` : ''}` : '';
+  <details class="bn code"><summary>📱 অন্য ফোন বা PC তে ঢুকতে</summary>একই নাম <b>${esc(ME.n)}</b> আর username <b>${esc(ME.u)}</b> দাও।</details>` : '';
 if (DB) {
   addEventListener('online', sync);
+  setInterval(() => { if (!document.hidden) sync(); }, 30000);   // two devices open at once stay the same
   document.addEventListener('visibilitychange', sync);      // leaving: send; coming back: take
-  addEventListener('storage', e => { if (e.key === WHO) location.reload(); });
+  addEventListener('storage', e => { if (e.key === WHO && (who() || {}).id !== (ME || {}).id) location.reload(); });
 }

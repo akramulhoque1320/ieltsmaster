@@ -123,8 +123,8 @@ function grammarView(id, step) {
     ${t.id === 'tense' ? tenseLesson() : ''}
     <h2 class="bn">যে ভুলগুলো সবাই করে</h2><div class="list">${t.parts[t.parts.length - 1].qs.map(q => `<div class="row"><div><div><s class="mut">${esc(q.fix)}</s></div><div><b>${esc(q.a[0])}</b></div><div class="mut bn">${esc(q.why)}</div></div></div>`).join('')}</div>
     <h2 class="bn">তারপর practice</h2>
-    <div class="pgrid">${steps.map(s => `<a class="pcard ${s.done ? 'pass' : ''} ${s.open ? '' : 'lock'}" ${s.open ? `href="${s.href}"` : ''}><div class="pn">${s.name}</div><div class="pi">${s.done ? '✅' : s.open ? '📝' : '🔒'}</div><div class="ps bn">${esc(s.sub)}</div><div class="ps bn">${s.done ? `Passed ${best(s.id)}%` : `${s.n}টা প্রশ্ন, পাস ${partNeed(s.n)}`}</div></a>`).join('')}</div>`;
-  $app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say.replace(/ \/ /g, '. ')));
+    <div class="flow" data-c="r"><div class="lane" style="--n:3">${steps.map((s, i) => stepCard({ i, name: s.name, sub: esc(s.sub), href: s.href, open: s.open, score: best(s.id) || 0, now: s === steps.find(x => !x.done), icon: i + 1, note: s.done ? 'পাস' : s.open ? `${s.n}টা প্রশ্ন, পাস ${partNeed(s.n)}` : 'আগেরটা পাস করো' })).join('')}</div></div>`;
+  countUp(); $app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say.replace(/ \/ /g, '. ')));
 }
 
 function readingView(id, start) {
@@ -193,7 +193,7 @@ function roadNow() {
 }
 function roadView() {
   const { st, at, p, today } = roadNow();
-  $app.innerHTML = `<a href="#/">← Home</a>
+  $app.innerHTML = `<a href="#/ielts">← IELTS</a>
     <section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${at < 0 ? 'সব ধাপ শেষ!' : `এখন ধাপ ${bnNum(at + 1)}`}</p><h1 class="bn">${at < 0 ? 'এবার full mock test দাও' : st[at].name}</h1><p class="bn mut">${at < 0 ? 'ielts.org এর free sample test ঘড়ি ধরে দাও' : `লক্ষ্য: band ${st[at].band}`}</p></div>${ring(p, `<b>${p}%</b><small class="bn">পথ শেষ</small>`)}</section>
     ${today.length ? `<h2 class="bn">আজকের কাজ</h2><div class="list">${today.map(x => `<a class="row road" href="${x.href}"><span>${x.icon}</span><div><b class="bn">${esc(x.next)}</b></div><span class="ar">→</span></a>`).join('')}</div>` : ''}
     ${st.map((s, n) => `<details class="fold" ${n === at ? 'open' : ''}><summary class="bn">${s.items.every(x => x.done) ? '✅' : n === at ? '👉' : '⚪'} ধাপ ${bnNum(n + 1)}: ${s.name} <span class="mut">(band ${s.band}) · ${s.items.filter(x => x.done).length}/${s.items.length}</span></summary>
