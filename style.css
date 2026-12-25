@@ -262,7 +262,7 @@ textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;bor
 .chk{display:flex;gap:10px;align-items:flex-start;padding:5px 0}.chk input{width:20px;height:20px;flex:none;margin-top:2px}
 .row.road{color:var(--ink);align-items:center}.row.road .ar{margin-left:auto;color:var(--mut)}
 .login{max-width:420px;margin:24px auto;text-align:center}.login form{text-align:left}.login label:not(.chk){display:block;font-weight:600;margin-top:12px}
-.login input[type=text]{width:100%;font:inherit;padding:11px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.login input:not([type=checkbox]){width:100%;font:inherit;padding:11px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .login button{width:100%;margin-top:16px;padding:13px}.login #lm{color:var(--bad);min-height:1.5em;margin:8px 0 0}
 .acct{display:flex;align-items:center;gap:10px;margin:0;flex-wrap:wrap}.acct .mut{font-size:13px}.acct button{margin-left:auto;padding:5px 12px;font-size:13px}
 .tn{padding:10px 2px}.tn summary span{font-weight:400;font-size:14px}.tn table{border-collapse:collapse;margin:10px 0}.tn th{width:30px;color:var(--acc,var(--pri))}.tn td{padding:4px 8px}.tn .spk{padding:3px 8px;font-size:13px}
