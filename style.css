@@ -250,3 +250,19 @@ a.tile:hover{transform:translateY(-3px);border-color:var(--acc,var(--pri))}
 @media (max-width:640px){.path{flex-wrap:wrap;row-gap:8px}}
 @media (max-width:640px){.path:has(.sq){flex-wrap:nowrap}.path:has(.sq) i{width:25px;height:25px;font-size:11px;flex:none}.path:has(.sq) i+i{margin-left:4px}.path:has(.sq) i+i::before{display:none}}
 @media (max-width:380px){.hero .ring:not(.sm){width:84px;height:84px}.hero .ring b{font-size:18px}.hero .ring small{font-size:9px}}
+/* ---- grammar, reading, writing, roadmap, login ---- */
+[data-c=r]{--acc:#6b3fa0}
+.rule-en{margin:2px 0}.tile .ring .ti{font-size:24px;font-weight:700}
+.qcard .opts.one{grid-template-columns:1fr}.qcard .q u{text-decoration-thickness:2px;text-underline-offset:4px}
+.build{display:flex;flex-wrap:wrap;gap:6px;min-height:50px;padding:7px 0;margin-top:8px;border-bottom:2px solid var(--line);align-items:center}
+.build.pool{border:0;margin-top:2px}.build button{padding:8px 12px;font-size:15px}
+.quizwrap.wide{max-width:720px}.passage p{margin:0 0 12px;line-height:1.7}.passage summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+details.passage{margin-top:10px;max-height:44vh;overflow:auto}details.passage:not([open]) summary{margin:0}
+textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:5px 0}.chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.row.road{color:var(--ink);align-items:center}.row.road .ar{margin-left:auto;color:var(--mut)}
+.login{max-width:420px;margin:24px auto;text-align:center}.login form{text-align:left}.login label:not(.chk){display:block;font-weight:600;margin-top:12px}
+.login input[type=text]{width:100%;font:inherit;padding:11px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.login button{width:100%;margin-top:16px;padding:13px}.login #lm{color:var(--bad);min-height:1.5em;margin:8px 0 0}
+.acct{display:flex;align-items:center;gap:10px;margin:0;flex-wrap:wrap}.acct .mut{font-size:13px}.acct button{margin-left:auto;padding:5px 12px;font-size:13px}
+.tn{padding:10px 2px}.tn summary span{font-weight:400;font-size:14px}.tn table{border-collapse:collapse;margin:10px 0}.tn th{width:30px;color:var(--acc,var(--pri))}.tn td{padding:4px 8px}.tn .spk{padding:3px 8px;font-size:13px}

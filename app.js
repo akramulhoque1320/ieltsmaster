@@ -1,16 +1,16 @@
 // ---------- state ----------
-const KEY = 'vocab20-state';
 const fresh = () => ({ known: {}, weak: {}, gp: {}, pr: {}, dn: {}, ppd: 4 });
-const ROOT = {};                       // vocab progress sits at the top level, ROOT.l is listening, ROOT.g is GRE with the user's own sentences
+const ROOT = {};                       // vocab progress sits at the top level, ROOT.l is listening, ROOT.g is GRE with the user's own sentences, ROOT.r is grammar, reading, writing and speaking
 // read what is stored into the same objects. Done again on every page change, so a second open tab never saves old progress over new
 function load() {
-  const d = JSON.parse(localStorage.getItem(KEY) || '{}'), put = (o, x) => { for (const k in o) if (k !== 'l' && k !== 'g') delete o[k]; const { l, g, ...rest } = x; return Object.assign(o, rest); };
+  const d = JSON.parse(localStorage.getItem(storeKey()) || '{}'), put = (o, x) => { for (const k in o) if (k !== 'l' && k !== 'g' && k !== 'r') delete o[k]; const { l, g, r, ...rest } = x; return Object.assign(o, rest); };
   put(ROOT, { ...fresh(), ...d });
   ROOT.l = put(ROOT.l || {}, { ...fresh(), ...d.l });
   ROOT.g = put(ROOT.g || {}, { ...fresh(), sent: {}, ...d.g });
+  ROOT.r = put(ROOT.r || {}, { gp: {}, tx: {}, dn: {}, wk: {}, ...d.r });
 }
 load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(ROOT));
+const save = () => { localStorage.setItem(storeKey(), JSON.stringify(ROOT)); syncSoon(); };
 const COURSES = { v: { name: 'Vocab', words: VOCAB, st: ROOT }, l: { name: 'Listening', words: LISTEN, st: ROOT.l }, g: { name: 'Vocab', words: GRE, st: ROOT.g } };
 let S = ROOT, WORDS = VOCAB, H = '#/v', LIS = false, GR = false; // current course: progress, words, link prefix, is it listening / GRE
 function useCourse(c) { S = COURSES[c].st; WORDS = COURSES[c].words; H = `#/${c}`; LIS = c === 'l'; GR = c === 'g'; setPlan(); }
@@ -558,11 +558,11 @@ function courseInfo(c) {
   useCourse(c); const n = Object.keys(S.known).length;
   return { c, icon: LIS ? '🎧' : GR ? '📘' : '📚', name: GR ? 'GRE' : COURSES[c].name, n, total: WORDS.length, p: pct(n, WORDS.length), task: nextTask(), done: daysDone(), days: TOTAL_DAYS };
 }
-const soonCard = (icon, name) => `<div class="tile soon"><span class="ti">${icon}</span><div><b>${name}</b><small class="bn">শীঘ্রই আসছে</small></div></div>`;
 function menuView() {
   const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), g = courseInfo('g'), x = { v: a, l: b, g }[last];
   const h = new Date().getHours(), hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : h < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
-  $app.innerHTML = `
+  const road = roadNow();
+  $app.innerHTML = `${accountLine()}
     <section class="hero" data-c="${x.c}">
       <div class="htxt">
         <p class="bn mut">${hi}! ${todayN() ? `আজ ${bnNum(todayN())}টা উত্তর দিয়েছ${streak() > 1 ? `, টানা ${bnNum(streak())} দিন 🔥` : ''}` : 'আজকের পড়া এখনো বাকি'}</p>
@@ -574,9 +574,11 @@ function menuView() {
     </section>
     <h2 class="bn">কোনটা practice করবে?</h2>
     <div class="tiles">
-      <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab ${a.p}% · Listening ${b.p}%</small></div><span class="ar">→</span></a>
+      <a class="tile" data-c="r" href="#/road"><span class="ti">🛤️</span><div><b class="bn">০ থেকে ৬.৫ Roadmap</b><small class="bn">${road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`} · ${road.p}%</small></div><span class="ar">→</span></a>
+      <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab, Listening, Grammar, Reading, Writing, Speaking</small></div><span class="ar">→</span></a>
       <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>
-    <p class="bn" style="margin-top:22px"><a href="#/move">📱 অন্য ফোন বা কম্পিউটারে progress নাও →</a></p>`;
+    ${ME ? '' : '<p class="bn" style="margin-top:22px"><a href="#/move">📱 অন্য ফোন বা কম্পিউটারে progress নাও →</a></p>'}`;
+  const out = document.getElementById('out'); if (out) out.onclick = logout;
   countUp();
 }
 
@@ -587,7 +589,7 @@ const gaps = o => { let p = -1; return Object.keys(o).map(Number).sort((a, b) =>
 const ungaps = a => { let p = -1; return a.map(d => p += d); };
 const viaStream = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 async function packProgress() {
-  const o = { c: MOVE_KEYS.map(k => { const t = COURSES[k].st; return [gaps(t.known), gaps(t.weak), t.gp, t.pr, Object.keys(t.dn), t.ppd]; }), s: ROOT.g.sent, log: ROOT.log || {} };
+  const o = { c: MOVE_KEYS.map(k => { const t = COURSES[k].st; return [gaps(t.known), gaps(t.weak), t.gp, t.pr, Object.keys(t.dn), t.ppd]; }), s: ROOT.g.sent, log: ROOT.log || {}, r: ROOT.r };
   let b = new TextEncoder().encode(JSON.stringify(o)), z = '0';
   if (window.CompressionStream) { b = await viaStream(b, CompressionStream); z = '1'; }
   let t = ''; b.forEach(x => t += String.fromCharCode(x));
@@ -600,7 +602,9 @@ async function unpackProgress(text) {
   const o = JSON.parse(new TextDecoder().decode(b));
   if (!Array.isArray(o.c) || o.c.length !== 3) throw new Error('not progress');
   const num = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, n]) => /^\d+$/.test(k) && n > 0 && n <= 100 && +k < max).map(([k, n]) => [k, +n]));
-  return { sent: Object.fromEntries(Object.entries(o.s || {}).filter(([k, x]) => GRE[k] && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])),
+  const R = o.r || {}, ids = new Set(['boss', ...GRAMMAR.flatMap(t => topicSteps(t).map(x => x.id)), ...READING.map(x => x.id)]), sk = k => SKILLS.some(x => x.id === k), only = (x, f) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => f(k, v)));
+  return { r: { gp: only(R.gp, (k, n) => ids.has(k) && n > 0 && n <= 100), tx: only(R.tx, (k, x) => sk(k) && typeof x === 'string' && x.length <= 6000), dn: only(R.dn, (k, n) => sk(k) && n === 1), wk: only(R.wk, (k, n) => BY_ID[k] && n === 1) },
+    sent: Object.fromEntries(Object.entries(o.s || {}).filter(([k, x]) => GRE[k] && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])),
     log: Object.fromEntries(Object.entries(o.log || {}).filter(([k, n]) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(k) && n > 0).map(([k, n]) => [k, +n])),
     c: o.c.map(([k, w, gp, pr, dn, ppd], i) => { const W = COURSES[MOVE_KEYS[i]].words, ok = a => ungaps(a).filter(x => W[x]); return { known: ok(k), weak: ok(w), gp: num(gp, W.length), pr: num(pr, W.length), dn: dn.filter(x => /^[34]-\d+$/.test(x)), ppd: ppd === 3 ? 3 : 4 }; }) };
 }
@@ -614,6 +618,8 @@ function mergeProgress(o) {
     max(t.gp, x.gp); max(t.pr, x.pr); x.dn.forEach(k => t.dn[k] = 1);
   });
   ROOT.g.sent = { ...o.sent, ...ROOT.g.sent };
+  for (const k in o.r.gp) ROOT.r.gp[k] = Math.max(best(k) || 0, o.r.gp[k]);
+  ROOT.r.tx = { ...o.r.tx, ...ROOT.r.tx }; Object.assign(ROOT.r.dn, o.r.dn); Object.assign(ROOT.r.wk, o.r.wk);
   ROOT.log = ROOT.log || {}; for (const k in o.log) ROOT.log[k] = Math.max(ROOT.log[k] || 0, o.log[k]);
   save();
 }
@@ -643,7 +649,8 @@ function ieltsView() {
   const row = x => `<a class="tile big" data-c="${x.c}" href="#/${x.c}">${ring(x.p, `<span class="ti">${x.icon}</span>`, 'sm')}
     <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
     <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
-  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${row(courseInfo('v'))}${row(courseInfo('l'))}${soonCard('📖', 'Reading')}</div>`;
+  const g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
+  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><p class="bn"><a href="#/road">🛤️ কোথা থেকে শুরু করবে? ০ থেকে ৬.৫ Roadmap দেখো →</a></p><div class="tiles">${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${row(courseInfo('l'))}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
@@ -653,15 +660,25 @@ function setNav(c, view) {
 }
 
 // ---------- router ----------
-function route() {
+// quiet: only redraw. Two open tabs on different courses must not answer each other's save with another save
+function route(quiet) {
   load();
   const seg = (location.hash || '#/').split('/').slice(1);
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
+  if (DB && !ME) { setNav('', ''); return loginView(); }
   if (c === 'move') { setNav('', ''); return moveView(seg.slice(1).join('/')); }
-  if (!COURSES[c]) { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
-  useCourse(c); setNav(c, view); if (ROOT.last !== c) { ROOT.last = c; save(); }
+  if (!COURSES[c]) {
+    setNav('', '');
+    if (c === 'ielts') return ieltsView();
+    if (c === 'road') return roadView();
+    if (c === 'r') return grammarView(view, arg);
+    if (c === 'p') return readingView(view, arg);
+    if (c === 'w' || c === 's') return skillView(c, view);
+    return menuView();
+  }
+  useCourse(c); setNav(c, view); if (quiet !== true && ROOT.last !== c) { ROOT.last = c; save(); }
   if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `${H}/part/${arg}/${arg2}`) : dayView(+arg);
   if (view === 'part' && +arg >= 1 && +arg <= TOTAL_DAYS) return partView(+arg, +arg2 || 1);
   if (view === 'all') return allView();
@@ -672,8 +689,9 @@ function route() {
 }
 addEventListener('hashchange', route);
 // another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
-const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && (!view || view === 'day')) { const y = scrollY; route(); window.scrollTo(0, y); } };
-addEventListener('storage', e => { if (e.key === KEY || e.key === null) refresh(); });
+const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
+addEventListener('storage', e => { if (e.key === storeKey() || e.key === null) refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('pageshow', e => { if (e.persisted) refresh(); });
 route();
+sync();
