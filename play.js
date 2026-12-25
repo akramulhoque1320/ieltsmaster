@@ -120,8 +120,8 @@ function gameRoom(k) {
   function paint() {
     document.body.classList.toggle('cheer', g.st === 'end' || (g.st === 'show' && g.pick === g.q.a));   // the crowd jumps
     if (g.st === 'lobby') {
-      const link = `${location.origin}${location.pathname}#/play/${k}`;
-      $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><p class="bn">এই key সবাইকে দাও</p><div class="gbig">${keyText(k)}</div><p>${esc(location.host)}/#/play</p><p class="bn">${what()} · ${g.n}টা প্রশ্ন · প্রতিটা ১০ সেকেন্ড</p></section>
+      const short = location.pathname.replace(/[^/]*$/, 'vocab'), link = `${location.origin}${short}/${k}`;
+      $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><p class="bn">এই key সবাইকে দাও</p><div class="gbig">${keyText(k)}</div><p><b>${esc(location.host + short)}</b></p><p class="bn">${what()} · ${g.n}টা প্রশ্ন · প্রতিটা ১০ সেকেন্ড</p></section>
         <div class="btns" style="justify-content:center"><button class="bn" id="gcopy">🔗 Link copy করো</button>${g.host ? '<button class="pri bn" id="gstart">▶ Game শুরু করো</button>' : ''}</div>
         <p class="bn mut" id="gnet" role="alert" style="text-align:center">${g.host ? '' : 'Host শুরু করলেই game চালু হবে।'}</p><h2 class="bn" id="gct"></h2><div class="gps" id="gps"></div>`;
       el('gcopy').onclick = async () => { try { await navigator.clipboard.writeText(link); el('gcopy').textContent = '✓ Copy হয়েছে'; } catch (e) { prompt('Link', link); } };

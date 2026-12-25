@@ -671,9 +671,13 @@ function setNav(c, view) {
 
 // ---------- router ----------
 // quiet: only redraw. Two open tabs on different courses must not answer each other's save with another save
+// ielts.wonderkdc.com/vocab opens the game (see .htaccess); every other page belongs to the main address
+const atGame = () => /\/vocab$/i.test(location.pathname);
+const hashNow = () => location.hash || (atGame() ? '#/play' : '#/');
 function route(quiet) {
   load();
-  const seg = (location.hash || '#/').split('/').slice(1);
+  const seg = hashNow().split('/').slice(1);
+  if (atGame() && seg[0] !== 'play') history.replaceState(null, '', location.pathname.replace(/vocab$/i, '') + location.hash);
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
@@ -702,7 +706,7 @@ function route(quiet) {
 }
 addEventListener('hashchange', route);
 // another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
-const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
+const refresh = () => { load(); const [c, view] = hashNow().split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
 addEventListener('storage', e => { if (e.key === storeKey() || e.key === null) refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('pageshow', e => { if (e.persisted) refresh(); });
