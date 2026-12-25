@@ -77,40 +77,66 @@ function bindRows(root) {
 }
 
 // ---------- views ----------
+const bnNum = n => String(n).replace(/\d/g, x => '০১২৩৪৫৬৭৮৯'[x]);
+// what to do next in the current course: the first part not passed yet, then the day test
+function nextTask() {
+  let d = 1; while (isDone(d) && d < TOTAL_DAYS) d++;
+  const parts = dayParts(d), at = parts.findIndex(p => !passed(p)), all = isDone(d);
+  if (at < 0) return { d, parts, at: parts.length, all, name: `Day ${d} Test`, href: `${H}/quiz/d${d}`, info: `${REVISION[d] ? 40 : dayWords(d).length}টা প্রশ্ন, ${PASS_DAY}% পেলে পাস` };
+  return { d, parts, at, all, name: `Day ${d} · Part ${at + 1}`, href: `${H}/part/${d}/${at + 1}`, info: `${parts[at].length}টা word দেখো, তারপর ${partQ(parts[at].length)}টা প্রশ্ন` };
+}
+const daysDone = () => { let n = 0; for (let d = 1; d <= TOTAL_DAYS; d++) if (isDone(d)) n++; return n; };
+
+// answers per date, for "today" and the streak
+const dateKey = (back = 0) => { const t = new Date(); t.setDate(t.getDate() - back); return `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`; };
+const logAnswer = () => { ROOT.log = ROOT.log || {}; ROOT.log[dateKey()] = (ROOT.log[dateKey()] || 0) + 1; save(); };
+const todayN = () => (ROOT.log || {})[dateKey()] || 0;
+function streak() { let n = 0, b = todayN() ? 0 : 1; while ((ROOT.log || {})[dateKey(b)]) { n++; b++; } return n; }
+
+const ring = (p, inner, cls = '') => `<div class="ring ${cls}" role="img" aria-label="${p}%"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle class="v" cx="50" cy="50" r="43" pathLength="100" style="--p:${p}"/></svg><div class="in">${inner}</div></div>`;
+// numbers count up from 0 when a page opens
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $app.querySelectorAll('[data-n]').forEach(el => {
+    const n = +el.dataset.n, t0 = performance.now();
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 700)); el.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+    if (n) requestAnimationFrame(step);
+  });
+}
+
 function home() {
-  const k = Object.keys(S.known).length;
-  let doneN = 0; for (let d = 1; d <= TOTAL_DAYS; d++) if (isDone(d)) doneN++;
-  let next = 1; while (isDone(next) && next < TOTAL_DAYS) next++;
+  const k = Object.keys(S.known).length, doneN = daysDone(), t = nextTask(), weakN = Object.keys(S.weak).length;
   let days = '';
   for (let d = 1; d <= TOTAL_DAYS; d++) {
-    const ws = dayWords(d), rev = REVISION[d], parts = dayParts(d);
-    const open = dayOpen(d);
-    days += `<a class="day ${isDone(d) ? 'done' : ''} ${rev ? 'rev' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/day/${d}"` : ''}>
-      <div class="n">Day ${d} ${isDone(d) ? '✅' : open ? '' : '🔒'}</div>
-      <div class="s">${rev ? `Revision: Day ${rev[0]}–${rev[1]}` : `#${ws[0].id + 1}–${ws[ws.length - 1].id + 1} · ${parts.length} part`}</div>
-      <div class="s">${rev ? '' : `${parts.filter(passed).length}/${parts.length} part passed`}</div>
-      <div class="bar"><i style="width:${pct(knownIn(ws), ws.length)}%"></i></div></a>`;
+    const rev = REVISION[d], parts = dayParts(d), open = dayOpen(d), done = isDone(d), now = d === t.d && !t.all;
+    const p = done ? 100 : !open ? 0 : pct(parts.filter(passed).length, parts.length + 1);
+    const label = done ? 'শেষ' : now ? 'এখন' : rev ? 'রিভিশন' : '';
+    days += `<a class="node ${done ? 'done' : ''} ${now ? 'now' : ''} ${rev ? 'rev' : ''} ${open ? '' : 'lock'}" style="--p:${p};--i:${d}" ${open ? `href="${H}/day/${d}"` : 'aria-disabled="true"'} title="Day ${d}${rev ? `: Day ${rev[0]}–${rev[1]} রিভিশন` : ''}">
+      <span class="dot"><b>${done ? '✓' : d}</b></span><small class="bn">${label || `Day ${d}`}</small></a>`;
   }
+  const steps = REVISION[t.d] ? '' : `<div class="path">${t.parts.map((pw, n) => `<i class="${passed(pw) ? 'ok' : n === t.at ? 'on' : ''}">${passed(pw) ? '✓' : n + 1}</i>`).join('')}<i class="${t.all ? 'ok' : t.at === t.parts.length ? 'on' : ''}">🏁</i></div>`;
   $app.innerHTML = `
     <a href="#/ielts">← IELTS</a>
-    <h1>${LIS ? '🎧 Listening Spelling' : 'Cambridge Reading Synonyms'} in ${TOTAL_DAYS} Days</h1>
-    <p class="mut bn">মোট ${WORDS.length}টি ${LIS ? 'word' : 'synonym'}। প্রতিটা part এ ${PART}টা word। প্রতিদিন ${S.ppd}টা part (${perDay}টা word), দিন ১–${NEW_DAYS} নতুন word, শেষ ৩ দিন রিভিশন।</p>
-    <div class="card bn"><b>প্রতিদিন কয়টা part?</b>
-      <div class="btns">
-        <button data-ppd="3" class="${S.ppd === 3 ? 'pri' : ''}">৩ part (৪৫ word) → ${Math.ceil(WORDS.length / 45) + 3} দিন</button>
-        <button data-ppd="4" class="${S.ppd === 4 ? 'pri' : ''}">৪ part (৬০ word) → ${Math.ceil(WORDS.length / 60) + 3} দিন</button>
+    <section class="hero">
+      <div class="htxt">
+        <p class="bn mut">${t.all ? 'সব দিন শেষ! আবার ঝালিয়ে নাও' : t.at === 0 && t.d === 1 ? 'এখান থেকে শুরু করো' : 'এখন তোমার কাজ'}</p>
+        <h1>${t.name}</h1>
+        <p class="bn mut">${t.info}</p>
+        ${steps}
+        <a class="btn pri go bn" href="${t.href}">${t.at === 0 && t.d === 1 ? 'শুরু করো' : 'চালিয়ে যাও'} →</a>
       </div>
-      <span class="mut" style="font-size:13px">বদলালেও আপনার pass করা part গুলো হারাবে না।</span></div>
-    <div class="stats">
-      <div class="card stat"><b>${k}/${WORDS.length}</b><span class="mut">Learned</span></div>
-      <div class="card stat"><b>${doneN}/${TOTAL_DAYS}</b><span class="mut">Days done</span></div>
-      <div class="card stat"><b>${Object.keys(S.weak).length}</b><span class="mut">Weak words</span></div>
+      ${ring(pct(k, WORDS.length), `<b><span data-n="${k}">${k}</span></b><small class="bn">/ ${WORDS.length} শেখা</small>`)}
+    </section>
+    <div class="facts bn">
+      <div><b data-n="${todayN()}">${todayN()}</b>আজকের উত্তর</div>
+      <div><b data-n="${streak()}">${streak()}</b>টানা দিন ${streak() ? '🔥' : ''}</div>
+      <div><b data-n="${TOTAL_DAYS - doneN}">${TOTAL_DAYS - doneN}</b>দিন বাকি</div>
+      <a href="${H}/weak"><b data-n="${weakN}">${weakN}</b>Weak word →</a>
     </div>
-    <div class="bar"><i style="width:${pct(k, WORDS.length)}%"></i></div>
-    <div class="btns"><a class="btn pri" href="${H}/day/${next}">▶ Continue: Day ${next}</a></div>
-
-    <h2>কিভাবে পড়বে</h2>
-    <div class="card bn"><ol class="tips">
+    <h2 class="bn">${bnNum(TOTAL_DAYS)} দিনের পথ</h2>
+    <div class="trail">${days}</div>
+    <details class="fold bn"><summary>কিভাবে পড়বে</summary>
+    <ol class="tips">
 ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাংলা অর্থ দেখো আর উচ্চারণ শোনো। বানানটা মুখস্থ করো।</li>
       <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> audio শুনে সঠিক spelling লিখবে।
         <br>🐢 <b>Section A (১৫টা):</b> একটু ধীরে বলবে
@@ -124,11 +150,14 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
       <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। ৩০ এর মধ্যে ২৯ না পেলে পরের part খুলবে না। ভুলগুলো পড়ে আবার পুরো ৩০ মার্কের exam।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${PASS_DAY}%+</b> পেলে পরের Day খুলবে।</li>
       <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
-    </ol></div>
-
-    <h2>${TOTAL_DAYS}-day roadmap</h2>
-    <div class="days">${days}</div>`;
-  $app.querySelectorAll('[data-ppd]').forEach(b => b.onclick = () => { S.ppd = +b.dataset.ppd; save(); setPlan(); home(); });
+    </ol></details>
+    <details class="fold bn" id="plan"><summary>প্রতিদিন কয়টা part? <span class="mut">এখন ${bnNum(S.ppd)}টা</span></summary>
+      <div class="btns">
+        ${[3, 4].map(n => `<button data-ppd="${n}" class="${S.ppd === n ? 'pri' : ''}">${bnNum(n)} part (${bnNum(n * PART)} word) → ${bnNum(Math.ceil(WORDS.length / (n * PART)) + 3)} দিন</button>`).join('')}
+      </div>
+      <span class="mut">বদলালেও পাস করা part গুলো হারাবে না।</span></details>`;
+  $app.querySelectorAll('[data-ppd]').forEach(b => b.onclick = () => { S.ppd = +b.dataset.ppd; save(); setPlan(); home(); document.getElementById('plan').open = true; });
+  countUp();
 }
 
 function dayView(d) {
@@ -380,6 +409,7 @@ function quizView(key) {
         <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>` : `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`}
         <div id="fb"></div></div></div>`;
     const finish = (ok, typed) => {
+      logAnswer();
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
         <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p></div>
@@ -430,23 +460,39 @@ function quizView(key) {
 }
 
 // ---------- main menu ----------
-const menuCard = (href, icon, name, info, words, st) => `<a class="pcard ${href ? '' : 'lock'}" ${href ? `href="${href}"` : ''}>
-  <div class="pi">${icon}</div><div class="pn">${name}</div><div class="ps bn">${info}</div>
-  ${st ? `<div class="ps">${Object.keys(st.known).length}/${words.length} learned</div><div class="bar" style="width:100%"><i style="width:${pct(Object.keys(st.known).length, words.length)}%"></i></div>` : ''}</a>`;
+function courseInfo(c) {
+  useCourse(c); const n = Object.keys(S.known).length;
+  return { c, icon: LIS ? '🎧' : '📚', name: COURSES[c].name, n, total: WORDS.length, p: pct(n, WORDS.length), task: nextTask(), done: daysDone(), days: TOTAL_DAYS };
+}
+const soonCard = (icon, name) => `<div class="tile soon"><span class="ti">${icon}</span><div><b>${name}</b><small class="bn">শীঘ্রই আসছে</small></div></div>`;
 function menuView() {
-  $app.innerHTML = `<h1 class="bn">কোনটা practice করবে?</h1><div class="pgrid">
-    ${menuCard('#/ielts', '🎓', 'IELTS', 'Vocab, Listening, Reading')}
-    ${menuCard('', '📘', 'GRE', '🔒 শীঘ্রই আসছে')}</div>`;
+  const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), x = last === 'l' ? b : a;
+  const h = new Date().getHours(), hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : h < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
+  $app.innerHTML = `
+    <section class="hero" data-c="${x.c}">
+      <div class="htxt">
+        <p class="bn mut">${hi}! ${todayN() ? `আজ ${bnNum(todayN())}টা উত্তর দিয়েছ${streak() > 1 ? `, টানা ${bnNum(streak())} দিন 🔥` : ''}` : 'আজকের পড়া এখনো বাকি'}</p>
+        <h1>${x.icon} ${x.name}: ${x.task.name}</h1>
+        <p class="bn mut">${x.task.info}</p>
+        <a class="btn pri go bn" href="${x.task.href}">${ROOT.last ? 'চালিয়ে যাও' : 'শুরু করো'} →</a>
+      </div>
+      ${ring(x.p, `<b><span data-n="${x.p}">${x.p}</span>%</b><small class="bn">শেখা শেষ</small>`)}
+    </section>
+    <h2 class="bn">কোনটা practice করবে?</h2>
+    <div class="tiles">
+      <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab ${a.p}% · Listening ${b.p}%</small></div><span class="ar">→</span></a>
+      ${soonCard('📘', 'GRE')}</div>`;
+  countUp();
 }
 function ieltsView() {
-  $app.innerHTML = `<a href="#/">← Home</a><h1>🎓 IELTS</h1><div class="pgrid">
-    ${menuCard('#/v', '📚', 'Vocab', 'Synonym আর বাংলা অর্থ', VOCAB, ROOT)}
-    ${menuCard('#/l', '🎧', 'Listening', 'Audio শুনে spelling লেখো', LISTEN, ROOT.l)}
-    ${menuCard('', '📖', 'Reading', '🔒 শীঘ্রই আসছে')}</div>`;
+  const row = x => `<a class="tile big" data-c="${x.c}" href="#/${x.c}">${ring(x.p, `<span class="ti">${x.icon}</span>`, 'sm')}
+    <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
+    <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
+  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${row(courseInfo('v'))}${row(courseInfo('l'))}${soonCard('📖', 'Reading')}</div>`;
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
-  document.body.classList.toggle('menu', !c);
+  document.body.classList.toggle('menu', !c); document.body.dataset.c = c;
   document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : '📚'} IELTS ${COURSES[c].name}` : '🎓 IELTS & GRE';
   document.querySelectorAll('[data-v]').forEach(a => { a.href = a.dataset.v ? `#/${c}/${a.dataset.v}` : `#/${c}`; a.classList.toggle('on', a.dataset.v.split('/')[0] === (view || '')); });
 }
@@ -458,7 +504,7 @@ function route() {
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
   if (c !== 'v' && c !== 'l') { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
-  useCourse(c); setNav(c, view);
+  useCourse(c); setNav(c, view); if (ROOT.last !== c) { ROOT.last = c; save(); }
   if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `${H}/part/${arg}/${arg2}`) : dayView(+arg);
   if (view === 'part' && +arg >= 1 && +arg <= TOTAL_DAYS) return partView(+arg, +arg2 || 1);
   if (view === 'all') return allView();
