@@ -17,6 +17,9 @@ function readTopics(raw) {
   return out;
 }
 const GRAMMAR = [...readTopics(BASICS_RAW), ...readTopics(GRAMMAR_RAW)];
+// Voice: no word tiles, the whole sentence is written ('w')
+const writeIt = q => { if (q.k === 'b') q.k = 'w'; return q; };
+GRAMMAR.find(t => t.id === 'voice').parts.forEach(p => p.qs.forEach(writeIt));
 const READING = (() => { const out = []; let t;
   for (const l of (READING_RAW + MORE_READING).split('\n')) {
     if (!l.trim()) continue;
@@ -32,8 +35,9 @@ const setBest = (id, p) => { ROOT.r.gp[id] = Math.max(best(id) || 0, p); save();
 const allQs = t => [...new Set([...t.parts.flatMap(p => p.qs), ...t.units.flatMap(u => u.qs)])];
 // the way through a topic: its lessons one after the other, then mistakes, drill and the topic test
 function topicSteps(t) {
-  const old = [1, 2, 3].every(n => best(t.id + n));   // finished when the topic still had three parts
-  const s = t.units.map((u, i) => ({ id: `${t.id}u${i + 1}`, name: u.name, sub: u.sub || '', unit: i, n: UNIT_N, old, href: `#/r/${t.id}/u${i + 1}` }));
+  // passed when the topic still had three parts: each part counts for a third of the lessons, nothing is lost
+  const old = Math.round(t.units.length * [1, 2, 3].filter(n => best(t.id + n)).length / 3);
+  const s = t.units.map((u, i) => ({ id: `${t.id}u${i + 1}`, name: u.name, sub: u.sub || '', unit: i, n: UNIT_N, old: i < old, href: `#/r/${t.id}/u${i + 1}` }));
   if (t.id === 'tense') t.parts.slice(0, 3).forEach((p, i) => s.push({ id: t.id + (i + 1), name: `মিশ্র: ${p.name}`, sub: 'কয়েকটা tense একসাথে', n: p.qs.length, href: `#/r/${t.id}/${i + 1}` }));
   s.push({ id: t.id + 4, name: t.parts[3].name, sub: 'সবাই যে ভুল করে', n: t.parts[3].qs.length, href: `#/r/${t.id}/4` });
   if (DRILLS[t.id]) s.push({ id: t.id + 'D', name: DRILLS[t.id].name, sub: 'প্রতিবার নতুন প্রশ্ন', n: DRILL_N, href: `#/r/${t.id}/d` });
@@ -46,7 +50,8 @@ const topicDone = t => !!best(t.id + 'T');
 // answers: capitals, punctuation and small number spellings do not matter
 const NUMS = { 3: 'three', 12: 'twelve', 30: 'thirty' };
 const plain = s => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/%/g, ' per cent ').replace(/percent/g, 'per cent').replace(/[^a-z0-9']+/g, ' ').trim().split(/ +/).map(w => NUMS[w] || w).join(' ');
-const answerOk = (q, text) => !!plain(text) && q.a.some(x => plain(x) === plain(text));
+const long = s => plain(s).replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b|\bcannot\b/g, 'can not').replace(/n't\b/g, ' not');   // isn't = is not
+const answerOk = (q, text) => !!plain(text) && q.a.some(x => q.k === 'w' ? long(x) === long(text) : plain(x) === plain(text));
 // word tiles; the first word loses its capital so it does not give the order away
 const tiles = s => s.split(' ').map((w, i) => i || /^(I|Tokyo|Rahim|Rina|Rafi|English|Bangla|Dhaka|Cox's)$/.test(w) ? w : w[0].toLowerCase() + w.slice(1));
 
@@ -59,13 +64,14 @@ const saveRun = (id, r) => { const all = allRuns(); delete all[id]; if (r) all[i
 function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
   const old = keep && loadRun(keep); if (typeof qs === 'function') qs = old ? old.qs : qs();
   let i = 0, score = 0, list = qs, final = false, miss = [];
+  if (old && keep.startsWith('voice')) qs.forEach(writeIt);   // a test begun before
   if (old) { ({ i, score, final } = old); miss = old.miss.map(n => qs[n]); list = old.list.map(n => qs[n]); }
   const stand = () => { if (keep) saveRun(keep, { qs, i, score, final, miss: miss.map(q => qs.indexOf(q)), list: list.map(q => qs.indexOf(q)) }); };
   const draw = () => {
     if (i >= list.length) return result();
     stand();
     const q = list[i], opts = q.k === 'm' && q.opts.length > 2 ? shuffle(q.opts) : q.opts;
-    const tag = { m: '✅ টিক দাও', t: '🔎 TRUE / FALSE / NOT GIVEN', g: '✏️ ফাঁকা জায়গা পূরণ করো', b: '🧱 শব্দ সাজাও', a: '🎧 শুনে লেখো' }[q.k];
+    const tag = { m: '✅ টিক দাও', t: '🔎 TRUE / FALSE / NOT GIVEN', g: '✏️ ফাঁকা জায়গা পূরণ করো', b: '🧱 শব্দ সাজাও', w: '✍️ পুরো sentence লেখো', a: '🎧 শুনে লেখো' }[q.k];
     $app.innerHTML = `<div class="quizwrap ${top ? 'wide' : ''}"><a href="${back}">← ${esc(title)}</a>
       <p class="mut qhead"><span>${final ? `🔁 ভুল প্রশ্ন ${i + 1}/${list.length}` : `Question ${i + 1}/${list.length} · Score ${score}`}</span></p><div class="bar"><i style="width:${pct(i, list.length)}%"></i></div>
       ${top}
@@ -73,6 +79,7 @@ function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
         ${q.k === 'a' ? `<div class="listen"><button class="pri" id="play" aria-label="আবার শোনো">🔊</button><button id="slow">🐢 ধীরে</button></div>${canSpeak ? '' : '<p class="bn" style="color:var(--bad)">এই browser এ audio চলে না। Chrome বা Safari তে খোলো।</p>'}` : ''}
         ${opts ? `<div class="opts one">${opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`
         : q.k === 'b' ? '<div class="build" id="line" aria-live="polite"></div><div class="build pool" id="pool"></div><div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>'
+        : q.k === 'w' ? '<textarea class="ans" id="ans" rows="2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="পুরো sentence টা English এ লেখো"></textarea><div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>'
         : '<input class="ans" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="শুধু ফাঁকা জায়গার শব্দ লেখো"><div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>'}
         <div id="fb"></div></div></div>`;
     const el = x => document.getElementById(x);
@@ -82,7 +89,7 @@ function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
       if (q.id && !ok) ROOT.r.wk[q.id] = 1; else if (q.id && !final) delete ROOT.r.wk[q.id];   // the notebook of mistakes
       logAnswer(); if (ok) { if (!final) score++; } else miss.push(q);
       if (keep) { i++; stand(); i--; }
-      $app.querySelectorAll('.qcard button:not(#play):not(#slow),.qcard input').forEach(b => b.disabled = true);
+      $app.querySelectorAll('.qcard button:not(#play):not(#slow),.qcard input,.qcard textarea').forEach(b => b.disabled = true);
       const right = q.k === 'a' ? q.full : q.a[0];
       el('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তোমার উত্তর: <s>${esc(typed)}</s></span>` : ''}
         <p style="margin:6px 0 0"><b>${esc(right)}</b>${q.bn ? `<br><span class="bn">${esc(q.bn)}</span>` : ''}</p><p class="bn" style="margin:4px 0 0">💡 ${esc(q.why)}</p></div><button class="pri" id="nx">Next →</button>`;
@@ -159,7 +166,7 @@ function grammarView(id, step, mode) {
     <section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${now ? 'এখন তোমার কাজ' : '🎉 এই topic শেষ!'}</p><h1 class="bn">${t.icon} ${t.name}</h1>
       ${now ? `<a class="btn pri go bn" href="${now.href}">${esc(now.name)} →</a>` : ''}</div>${ring(p, `<b><span data-n="${p}">${p}</span>%</b><small class="bn">${done}/${steps.length} ধাপ</small>`)}</section>
     <div class="flow" data-c="r"><div class="lane" style="--n:3">${steps.map((s, i) => stepCard({ i, name: esc(s.name), sub: esc(s.sub), href: s.href, open: s.open, score: s.score, now: s === now, icon: i + 1, note: s.done ? 'পাস' : s.open ? (s.unit !== undefined ? (s.t1 || s.t2 ? 'আর একটা test' : 'পড়ো →') : `${s.n}টা প্রশ্ন`) : 'আগেরটা পাস করো' })).join('')}</div></div>
-    <div style="margin-top:24px">${t.id === 'tense' ? endTable() + pairsHTML() : ''}
+    <div style="margin-top:24px">${t.id === 'tense' ? endTable() + pairsHTML() : t.id === 'voice' ? voiceTable() : ''}
     <details class="fold"><summary class="bn">📋 সব নিয়ম একসাথে</summary><div class="list" style="margin-top:10px">${t.rules.map(r => row3(...r, true)).join('')}</div></details>
     <details class="fold"><summary class="bn">⚠️ যে ভুলগুলো সবাই করে</summary><div class="list" style="margin-top:10px">${t.parts[3].qs.map(q => `<div class="row"><div><div><s class="mut">${esc(q.fix)}</s></div><div><b>${esc(q.a[0])}</b></div><div class="mut bn">${esc(q.why)}</div></div></div>`).join('')}</div></details></div>`;
   countUp(); bindSay();

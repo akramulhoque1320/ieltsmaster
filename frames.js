@@ -566,13 +566,14 @@ function unitTest(t, k, part, n) {
   const u = t.units[k], ie = part === 2, out = [], seen = new Set(), add = q => { const key = q.q + q.a[0]; if (!seen.has(key)) { seen.add(key); out.push(q); return true; } };
   shuffle(u.qs.filter(q => isIelts(q) === ie)).slice(0, Math.ceil(n * .4)).forEach(add);
   const frames = FR[t.id + letterOf(t, k)] || [], forms = ie ? ['listen', 'choose', 'fix', 'judge'] : ['full', 'build', 'tick', 'type'];
-  const rule = u.rules ? u.rules[0][0] : '', kinds = u.tense !== undefined ? ['bn', 'pick', 'gap', 'neg', 'ask'] : k === 5 ? ['pa'] : ['ap', 'bn', 'gap'];
+  const rule = u.rules ? u.rules[0][0] : '', kinds = u.tense !== undefined ? ['bn', 'pick', 'gap', 'neg', 'ask'] : k === 5 ? ['pa'] : ['ap', 'bn', 'gap', 'end'];
   for (let i = 0, tries = 0; out.length < n && tries < 3000; tries++) {
     let q; const more = !ie && tries > 900, set = more ? ['judge', 'fix'] : forms, form = set[(i + (i / Math.max(1, frames.length) | 0)) % set.length];
     if (u.tense !== undefined) q = ie ? ask1(ieltsTense(u.tense), form) : tenseQ(u.tense, kinds[i % 5]);
     else if (t.id === 'voice') q = ie ? ask1(ieltsVoice(k), form) : voiceQ(pickOne(VOICE_OF[k]), kinds[i % kinds.length]);
     else { const x = fromFrame(frames[i % frames.length], rule); q = ask1(x, /^TYPE/.test(x.wrong[0]) ? (ie ? 'en' : 'bn') : form); }
     if (more) q.q = q.q.replace('Writing: ', '');
+    if (t.id === 'voice') writeIt(q);
     if (add(q) || tries % 7 === 6) i++;
   }
   return shuffle(out);

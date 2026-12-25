@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <header class="top">
@@ -34,26 +34,27 @@
   <a href="#/v/quiz/all" data-v="quiz/all"><span>📝</span>Quiz</a>
 </nav>
 <footer>Progress is saved on this device. <a href="#/move">Move it to another</a></footer>
-<script src="data.js?v=31"></script>
-<script src="syn_bn.js?v=31"></script>
-<script src="listening.js?v=31"></script>
-<script src="gre.js?v=31"></script>
-<script src="basics.js?v=31"></script>
-<script src="grammar.js?v=31"></script>
-<script src="skills.js?v=31"></script>
-<script src="exams.js?v=31"></script>
-<script src="study.js?v=31"></script>
-<script src="boss.js?v=31"></script>
-<script src="units.js?v=31"></script>
-<script src="frames.js?v=31"></script>
-<script src="exam.js?v=31"></script>
-<script src="account.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="data.js?v=32"></script>
+<script src="syn_bn.js?v=32"></script>
+<script src="listening.js?v=32"></script>
+<script src="gre.js?v=32"></script>
+<script src="basics.js?v=32"></script>
+<script src="grammar.js?v=32"></script>
+<script src="skills.js?v=32"></script>
+<script src="exams.js?v=32"></script>
+<script src="study.js?v=32"></script>
+<script src="boss.js?v=32"></script>
+<script src="units.js?v=32"></script>
+<script src="frames.js?v=32"></script>
+<script src="exam.js?v=32"></script>
+<script src="account.js?v=32"></script>
+<script src="play.js?v=32"></script>
+<script src="app.js?v=32"></script>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
     // a new version is out: reload an open page, but never in the middle of a test
-    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!location.hash.includes('/quiz/')) location.reload(); }, { once: true });
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!/\/(quiz|play)\//.test(location.hash)) location.reload(); }, { once: true });
   }
 </script>
 </body>

@@ -315,14 +315,68 @@ m | Reading: "Few rivers are longer than the Nile." একই অর্থ ক�
   }
 })();
 const UNIT_N = 50;
+(t => [...allQs(t), ...t.parts[3].qs].forEach(writeIt))(GRAMMAR.find(t => t.id === 'voice'));   // the questions added after study.js
 const VOICE_OF = [[0], [3], [1, 4], [2, 6], [7, 8, 9], [0, 1, 2, 3, 5, 7]];
 // free practice: half Bangla, half IELTS
 function unitQs(t, k, n) { return shuffle([...unitTest(t, k, 1, n / 2), ...unitTest(t, k, 2, n / 2)]); }
 const moreRules = (t, k) => (r => r ? `<h2 class="bn">আরও নিয়ম</h2><div class="list">${r.map(x => row3(...x, true)).join('')}</div>` : '')(RULES2[t.id + (t.id === 'tense' ? k + 1 : letterOf(t, k))]);
 const row3 = (a, b, c, say) => `<div class="row"><div><div class="bn"><b>${esc(a)}</b></div><div class="rule-en">${esc(b)}</div><div class="mut bn">${esc(c)}</div></div>${say ? `<button class="spk" data-say="${esc(b)}" aria-label="শোনো">🔊</button>` : ''}</div>`;
+// voice: the end of the Bangla verb, form, how to be sure; then the same pattern from easy to IELTS (level | active | passive | Bangla of the passive)
+const V_END = [
+  [[['হয়', 'am / is / are + V3']], 'করা হয়, খাওয়া হয়, বলা হয়', 'রোজ হয় বা সবসময় সত্য।'],
+  [[['হয়েছিল', 'was / were + V3'], ['হলো', 'was / were + V3']], 'করা হয়েছিল, লেখা হয়েছিল', 'সাথে "গতকাল, গত বছর, ১৯৯০ সালে" এর মতো অতীতের সময় থাকে। "গতকাল করা হয়েছে" বললেও was/were।'],
+  [[['হচ্ছে', 'am / is / are + being + V3'], ['হচ্ছিল', 'was / were + being + V3']], 'করা হচ্ছে, করা হচ্ছিল', '"হচ্ছে" দেখলেই being। এখন হলে is/are, তখন হলে was/were।'],
+  [[['হয়েছে', 'have / has + been + V3'], ['হয়েছিল (আরেক ঘটনার আগে)', 'had + been + V3']], 'করা হয়েছে, বানানো হয়েছে', '"হয়েছে" দেখলেই been। গতকাল, গত বছর থাকলে been নয়, was/were।'],
+  [[['হবে', 'will + be + V3'], ['যায় / যেতে পারে', 'can / may + be + V3'], ['উচিত', 'should + be + V3'], ['করতেই হবে', 'must + be + V3']], 'করা হবে, করা যায়, করা উচিত', 'Modal এর পরে সবসময় be, কখনো is বা are নয়।'],
+  [[['করা হয় → করে', 'is / are + V3 → V1 (s/es)'], ['করা হচ্ছে → করছে', 'is / are being + V3 → is / are + V-ing'], ['করা হয়েছে → করেছে', 'have / has been + V3 → have / has + V3'], ['করা হয়েছিল → করেছিল', 'was / were + V3 → V2']], 'চিঠিটি লেখা হয়েছে → সে চিঠিটি লিখেছে', '"হ" এর অংশটা চলে গেলে Active। by এর পরের জন সামনে আসে।'],
+];
+const V_EX = [`
+Class 6 | I eat rice. | Rice is eaten by me. | আমার দ্বারা ভাত খাওয়া হয়।
+Class 7 | She sings a song. | A song is sung by her. | তার দ্বারা একটি গান গাওয়া হয়।
+Class 8 | The teacher teaches the students. | The students are taught by the teacher. | শিক্ষকের দ্বারা ছাত্রদের পড়ানো হয়।
+Class 9 | Farmers do not grow tea here. | Tea is not grown here by farmers. | কৃষকদের দ্বারা এখানে চা চাষ করা হয় না।
+Class 10 | People speak English all over the world. | English is spoken all over the world. | সারা বিশ্বে ইংরেজি বলা হয়।
+IELTS | Workers collect the leaves and dry them in the sun. | The leaves are collected and dried in the sun. | পাতাগুলো সংগ্রহ করা হয় এবং রোদে শুকানো হয়।`, `
+Class 6 | He wrote a letter. | A letter was written by him. | তার দ্বারা একটি চিঠি লেখা হয়েছিল।
+Class 7 | They played football yesterday. | Football was played by them yesterday. | গতকাল তাদের দ্বারা ফুটবল খেলা হয়েছিল।
+Class 8 | The police caught the thieves. | The thieves were caught by the police. | পুলিশের দ্বারা চোরদের ধরা হয়েছিল।
+Class 9 | Did you break the glass? | Was the glass broken by you? | গ্লাসটি কি তোমার দ্বারা ভাঙা হয়েছিল?
+Class 10 | Someone stole my bicycle last night. | My bicycle was stolen last night. | গত রাতে আমার সাইকেল চুরি করা হয়েছিল।
+IELTS | The council replaced the old market with a car park in 2005. | The old market was replaced with a car park in 2005. | ২০০৫ সালে পুরোনো বাজারটির জায়গায় গাড়ি রাখার জায়গা করা হয়েছিল।`, `
+Class 6 | I am reading a book. | A book is being read by me. | আমার দ্বারা একটি বই পড়া হচ্ছে।
+Class 7 | Mother is cooking rice. | Rice is being cooked by Mother. | মায়ের দ্বারা ভাত রান্না করা হচ্ছে।
+Class 8 | The boys were flying kites. | Kites were being flown by the boys. | ছেলেদের দ্বারা ঘুড়ি ওড়ানো হচ্ছিল।
+Class 9 | Is he repairing the radio? | Is the radio being repaired by him? | রেডিওটি কি তার দ্বারা মেরামত করা হচ্ছে?
+Class 10 | They are building a new school in our village. | A new school is being built in our village. | আমাদের গ্রামে একটি নতুন স্কুল নির্মাণ করা হচ্ছে।
+IELTS | Factories are gradually replacing traditional skills with machines. | Traditional skills are gradually being replaced with machines. | ঐতিহ্যবাহী দক্ষতার জায়গায় ধীরে ধীরে যন্ত্র আনা হচ্ছে।`, `
+Class 6 | I have done the work. | The work has been done by me. | আমার দ্বারা কাজটি করা হয়েছে।
+Class 7 | She has bought two pens. | Two pens have been bought by her. | তার দ্বারা দুটি কলম কেনা হয়েছে।
+Class 8 | They have not finished the game. | The game has not been finished by them. | তাদের দ্বারা খেলাটি শেষ করা হয়নি।
+Class 9 | Have you posted the letter? | Has the letter been posted by you? | চিঠিটি কি তোমার দ্বারা ডাকে দেওয়া হয়েছে?
+Class 10 | They had closed the gate before we arrived. | The gate had been closed before we arrived. | আমরা পৌঁছানোর আগেই গেটটি বন্ধ করা হয়েছিল।
+IELTS | Scientists have recorded a sharp rise in temperature since 1980. | A sharp rise in temperature has been recorded since 1980. | ১৯৮০ সাল থেকে তাপমাত্রার তীব্র বৃদ্ধি রেকর্ড করা হয়েছে।`, `
+Class 6 | I will help him. | He will be helped by me. | আমার দ্বারা তাকে সাহায্য করা হবে।
+Class 7 | She can solve the sum. | The sum can be solved by her. | তার দ্বারা অঙ্কটি সমাধান করা যেতে পারে।
+Class 8 | We should obey our parents. | Our parents should be obeyed. | বাবা-মায়ের কথা মানা উচিত।
+Class 9 | You must finish the work today. | The work must be finished today. | কাজটি আজই শেষ করতে হবে।
+Class 10 | They may cancel the meeting. | The meeting may be cancelled. | সভাটি বাতিল করা হতে পারে।
+IELTS | Governments should encourage people to use public transport. | People should be encouraged to use public transport. | মানুষকে গণপরিবহন ব্যবহারে উৎসাহিত করা উচিত।`, `
+Class 6 | He eats a mango. | A mango is eaten by him. | তার দ্বারা একটি আম খাওয়া হয়। → সে একটি আম খায়।
+Class 7 | Rina opened the door. | The door was opened by Rina. | রিনার দ্বারা দরজাটি খোলা হয়েছিল। → রিনা দরজাটি খুলেছিল।
+Class 8 | The boy is drawing a picture. | A picture is being drawn by the boy. | ছেলেটির দ্বারা একটি ছবি আঁকা হচ্ছে। → ছেলেটি একটি ছবি আঁকছে।
+Class 9 | The farmers have cut the paddy. | The paddy has been cut by the farmers. | কৃষকদের দ্বারা ধান কাটা হয়েছে। → কৃষকেরা ধান কেটেছে।
+Class 10 | Someone has stolen my watch. | My watch has been stolen. | আমার ঘড়ি চুরি করা হয়েছে। → কেউ আমার ঘড়ি চুরি করেছে।
+IELTS | The government introduced a new tax in 2015. | A new tax was introduced by the government in 2015. | ২০১৫ সালে সরকারের দ্বারা নতুন কর চালু করা হয়েছিল। → সরকার নতুন কর চালু করেছিল।`]
+  .map(s => s.trim().split('\n').map(l => l.split(' | ')));
+function voiceLesson(k) {
+  const [ends, eg, hint] = V_END[k], back = k === 5;
+  return `<div class="card bn endcard"><b>🔎 বাংলা ক্রিয়ার শেষ দেখে চেনো</b>${ends.map(([a, b]) => `<div class="vend"><span class="end">${esc(a)}</span><span>→ <b>${esc(b)}</b></span></div>`).join('')}যেমন: <b>${esc(eg)}</b><br><span class="mut">${esc(hint)}</span></div>
+    <h2 class="bn">উদাহরণ: সহজ থেকে IELTS</h2><div class="list">${V_EX[k].map(([lv, a, p, bn]) => { const [x, y] = back ? [p, a] : [a, p]; return `<div class="row"><div><span class="lv ${lv === 'IELTS' ? 'top' : ''}">${lv}</span><div class="mut">${esc(x)}</div><div class="w">→ ${esc(y)}</div><div class="mut bn">${esc(bn)}</div></div><button class="spk" data-say="${esc(y)}" aria-label="শোনো">🔊</button></div>`; }).join('')}</div><h2 class="bn">নিয়ম</h2>`;
+}
+const voiceTable = () => `<details class="fold" open><summary class="bn">🔎 হয়, হচ্ছে, হয়েছে দেখে passive চেনো</summary><div class="list" style="margin-top:10px">${V_END.slice(0, 5).flatMap(x => x[0]).map(([a, b]) => `<div class="row"><div><span class="w bn">${esc(a)}</span> → <b>${esc(b)}</b></div></div>`).join('')}</div></details>`;
 function unitLesson(t, k) {
   const u = t.units[k];
-  if (u.tense === undefined) return `<div class="list">${u.rules.map(r => row3(...r, true)).join('')}</div>${u.hint ? `<div class="card bn endcard">🔎 ${esc(u.hint)}</div>` : ''}${moreRules(t, k)}`;
+  if (u.tense === undefined) return `${t.id === 'voice' ? voiceLesson(k) : ''}<div class="list">${u.rules.map(r => row3(...r, true)).join('')}</div>${u.hint && t.id !== 'voice' ? `<div class="card bn endcard">🔎 ${esc(u.hint)}</div>` : ''}${moreRules(t, k)}`;
   const [, use, p, m, q, ex, bn, sig] = TENSES[k], [end, eg, hint] = BN_END[k], v = DV[k % DV.length];
   return `<div class="card bn endcard"><b>🔎 বাংলা ক্রিয়ার শেষ দেখে চেনো</b><div class="end">${esc(end)}</div>যেমন: <b>${esc(eg)}</b><br><span class="mut">${esc(hint)}</span></div>
     <div class="card" style="margin-top:12px"><b class="bn">কখন: ${esc(use)}</b><table class="form"><tr><th>+</th><td>${p}</td></tr><tr><th>−</th><td>${m}</td></tr><tr><th>?</th><td>${q}</td></tr></table>🔑 <span class="mut">${sig}</span></div>

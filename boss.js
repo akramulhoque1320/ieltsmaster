@@ -170,10 +170,14 @@ const VS = [['The students', '', 0, 0], ['The workers', '', 0, 0], ['The manager
 function voiceQ(n, kind) {
   const [t, h, bn] = PV[n], s = pickOne(VS), v = pickOne(DV.filter(x => x[5] !== 'the data' && x[0] !== 'read')), cap = x => x[0].toUpperCase() + x.slice(1), by = s[0].replace(/^The/, 'the');
   const [aux, main] = typeof t === 'number' ? AUX[t](s, v) : [[t], v[0]], act = [s[0], ...aux, main, v[5]].join(' '), pas = [cap(v[5]), ...h, v[4], 'by', by].join(' '), why = `Passive: ${h.join(' ')} + V3। Active: ${[...aux, main].join(' ')}।`;
-  if (kind === 'ap') return { k: 'b', q: `Passive করো: ${act}.`, a: [pas], why };
-  if (kind === 'pa') return { k: 'b', q: `Active করো: ${pas}.`, a: [act], why };
+  if (kind === 'ap') return { k: 'w', q: `Passive করো: ${act}.`, a: [pas], why };
+  if (kind === 'pa') return { k: 'w', q: `Active করো: ${pas}.`, a: [act], why };
   if (kind === 'gap') return { k: 'g', q: `${act}. → ${cap(v[5])} ___ by ${by}.`, a: [[...h, v[4]].join(' ')], why };
   if (!bn) return voiceQ(n, 'ap');
+  if (kind === 'end') {                       // tell the form from the end of the Bangla verb
+    const f = i => `${PV[i][1].join(' ')} + V3`, no = { 2: [3, 6], 3: [2, 6], 7: [9] }[n] || [];
+    return { k: 'm', q: `“${v[6]} ${v[14]} ${bn}।” ক্রিয়ার শেষ দেখে বলো passive টা কেমন হবে?`, a: [f(n)], opts: [f(n), ...shuffle(PV.map((_, i) => i).filter(i => i !== n && !no.includes(i))).slice(0, 3).map(f)], why: `শেষে “${bn}” থাকলে ${f(n)}।` };
+  }
   const mk = i => `${cap(v[5])} ${PV[i][1].join(' ')} ${v[4]}.`, avoid = { 2: [3, 6], 3: [2, 6], 5: [], 7: [9], 8: [] }[n] || [];
   return { k: 'm', q: `“${v[6]} ${v[14]} ${bn}।” এর English কোনটি?`, a: [mk(n)], opts: [mk(n), ...shuffle(PV.map((_, i) => i).filter(i => i !== n && !avoid.includes(i))).slice(0, 3).map(mk)], why: `“${v[14]} ${bn}” = ${h.join(' ')} ${v[4]}।` };
 }

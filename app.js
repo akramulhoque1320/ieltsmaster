@@ -402,9 +402,11 @@ function alike(a, b) {
     + (p.x[0] === q.x[0] ? .15 : 0) - Math.min(.4, Math.abs(p.x.length - q.x.length) * .04);
 }
 // every text that stands in one synonym list with a word of this group: too close in meaning to be a wrong option
+const groups = new Map();              // course words -> each word with its synonyms, normalised
 function related(w) {
   const own = new Set([w.word, ...w.syn].map(norm)), near = new Set(own);
-  for (const o of WORDS) { const g = [o.word, ...o.syn].map(norm); if (g.some(x => own.has(x))) g.forEach(x => near.add(x)); }
+  if (!groups.has(WORDS)) groups.set(WORDS, WORDS.map(o => [o.word, ...o.syn].map(norm)));
+  for (const g of groups.get(WORDS)) { if (g.some(x => own.has(x))) g.forEach(x => near.add(x)); }
   return near;
 }
 // n wrong options that look like the texts in `like` (cycled); picked from the closest few so they change every time
@@ -581,7 +583,8 @@ function menuView() {
     <h2 class="bn">কোনটা practice করবে?</h2>
     <div class="tiles">
       <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab, Listening, Grammar, Reading, Writing, Speaking</small></div><span class="ar">→</span></a>
-      <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>
+      <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a>
+      <a class="tile" data-c="l" href="#/play"><span class="ti">🎮</span><div><b>Vocab Game</b><small class="bn">বন্ধুদের সাথে একসাথে খেলো</small></div><span class="ar">→</span></a></div>
     ${ME ? '' : '<p class="bn" style="margin-top:22px"><a href="#/move">📱 অন্য ফোন বা কম্পিউটারে progress নাও →</a></p>'}`;
   const out = document.getElementById('out'); if (out) out.onclick = logout;
   countUp();
@@ -673,6 +676,8 @@ function route(quiet) {
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
+  stage(c === 'play');
+  if (c === 'play') { setNav('', ''); return playView(view); }   // friends without a login may play too
   if (DB && !ME) { setNav('', ''); return loginView(); }
   if (c === 'move') { setNav('', ''); return moveView(seg.slice(1).join('/')); }
   if (!COURSES[c]) {
@@ -696,7 +701,7 @@ function route(quiet) {
 }
 addEventListener('hashchange', route);
 // another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
-const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
+const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
 addEventListener('storage', e => { if (e.key === storeKey() || e.key === null) refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('pageshow', e => { if (e.persisted) refresh(); });

@@ -125,7 +125,7 @@ function loginView() {
       <input id="lu" type="text" aria-label="Username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
       <div id="lc" hidden><input id="lp" type="text" aria-label="PIN" placeholder="আগে PIN দিয়ে থাকলে সেটা" autocomplete="off" autocapitalize="none" maxlength="40"></div>
       ${hasGuest() ? '<label class="chk bn"><input type="checkbox" id="lt" checked> এই device এর আগের পড়া আমার</label>' : ''}
-      <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form></div>`;
+      <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form><p class="bn" style="margin:14px 0 0"><a href="#/play">🎮 Game এর key আছে? এখানে ঢোকো →</a></p></div>`;
   const el = x => document.getElementById(x);
   el('lu').oninput = () => { el('lc').hidden = true; el('lp').value = ''; el('lm').textContent = ''; };
   el('lf').onsubmit = async e => {
