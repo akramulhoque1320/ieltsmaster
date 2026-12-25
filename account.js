@@ -106,7 +106,7 @@ const hasGuest = () => { const g = readKey(GUEST); return !!g && Object.keys(fla
 function loginView() {
   $app.innerHTML = `<div class="login card"><h1 class="bn">তোমার portal এ ঢোকো</h1>
     <form id="lf"><input id="ln" type="text" aria-label="নাম" placeholder="নাম" autocomplete="name" maxlength="40" required>
-      <input id="lu" type="text" aria-label="Username" placeholder="Username, যেমন rahim71" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
+      <input id="lu" type="text" aria-label="Username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
       <div id="lc" hidden><input id="lp" type="text" aria-label="Code" placeholder="তোমার code" autocomplete="off" autocapitalize="none" maxlength="40"></div>
       ${hasGuest() ? '<label class="chk bn"><input type="checkbox" id="lt" checked> এই device এর আগের পড়া আমার</label>' : ''}
       <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form></div>`;
