@@ -14,7 +14,7 @@ const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
 // ---------- plan ----------
 const PART = 15;                       // words per part, always 15
 const passDay = () => LIS ? 95 : 90;   // day test (and listening part 1+2 test): % needed
-const partNeed = nq => nq - (LIS ? Math.max(1, Math.round(nq / 15)) : 1); // part test: 1 mistake allowed, listening 2 in 30
+const partNeed = nq => nq - Math.max(1, Math.round(nq / 15)); // part test: 2 mistakes allowed in 30
 const REDO_OVER = 2;                   // listening: more mistakes than this in section A -> those words again before section B
 const secPerQ = () => LIS ? 30 : 40;   // day test: seconds per question
 const partQ = n => n * 2;              // part test = 15 synonym + 15 twisted = 30 marks, all tick
@@ -178,7 +178,7 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
 ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>Part 1 + 2 Test (৫০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৫০ মার্কের test, পাস ৪৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
-` : `      <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
+` : `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${passDay()}%+</b> পেলে পরের Day খুলবে।</li>
 `}      <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
     </ol></details>
