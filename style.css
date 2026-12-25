@@ -189,3 +189,14 @@ button:active,.btn:active{transform:scale(.97)}
 /* ---- no double-tap / input zoom on phones ---- */
 html,body,button,a,input,.wordcard{touch-action:manipulation}
 @media (max-width:640px){input,select,textarea{font-size:16px!important}}
+
+/* ---- main menu + listening ---- */
+.menu .tabbar,.menu .topnav{display:none}
+.pcard.lock{cursor:default}
+.listen{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 0 4px}
+.listen #play{font-size:28px;width:68px;height:68px;padding:0;border-radius:50%}
+.listen #slow{font-size:13px;padding:8px 12px}
+input.ans{width:100%;font:inherit;font-size:17px;padding:10px 12px;margin-top:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input.ans:focus{outline:none;border-color:var(--pri)}
+input.ans.okin{border-color:var(--ok);background:var(--okb)}
+input.ans.badin{border-color:var(--bad);background:var(--badb)}

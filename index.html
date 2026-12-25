@@ -8,40 +8,41 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Synonyms">
-<title>20 Days Reading Synonyms</title>
+<title>IELTS Practice</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <header class="top">
-  <a href="#/" class="brand">📚 20 Days Synonyms</a>
+  <a href="#/" class="brand">🎓 IELTS &amp; GRE</a>
   <nav class="topnav">
-    <a href="#/">Plan</a>
-    <a href="#/all">All Words</a>
-    <a href="#/weak">Weak</a>
-    <a href="#/quiz/all">Quiz</a>
+    <a href="#/">Home</a>
+    <a href="#/v" data-v="">Plan</a>
+    <a href="#/v/all" data-v="all">All Words</a>
+    <a href="#/v/weak" data-v="weak">Weak</a>
+    <a href="#/v/quiz/all" data-v="quiz/all">Quiz</a>
   </nav>
   <button id="themeBtn" aria-label="Theme">☀️</button>
 </header>
 <main id="app"></main>
 <nav class="tabbar">
-  <a href="#/" data-v=""><span>🗓️</span>Plan</a>
-  <a href="#/all" data-v="all"><span>📖</span>Words</a>
-  <a href="#/weak" data-v="weak"><span>⚠️</span>Weak</a>
-  <a href="#/quiz/all" data-v="quiz"><span>📝</span>Quiz</a>
+  <a href="#/"><span>🏠</span>Home</a>
+  <a href="#/v" data-v=""><span>🗓️</span>Plan</a>
+  <a href="#/v/all" data-v="all"><span>📖</span>Words</a>
+  <a href="#/v/weak" data-v="weak"><span>⚠️</span>Weak</a>
+  <a href="#/v/quiz/all" data-v="quiz/all"><span>📝</span>Quiz</a>
 </nav>
 <footer>Progress is saved on this device.</footer>
 <script>(function(){var b=document.getElementById("themeBtn"),h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function u(){var l=h.classList.contains("light");b.textContent=l?"🌙":"☀️";m.content=l?"#ffffff":"#1b2030"}u();b.onclick=function(){h.classList.toggle("light");try{localStorage.setItem("vocab20-theme",h.classList.contains("light")?"light":"dark")}catch(e){}u()}})();</script>
-<script src="data.js?v=13"></script>
-<script src="syn_bn.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="syn_bn.js?v=14"></script>
+<script src="listening.js?v=14"></script>
+<script src="app.js?v=14"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  const markTab = () => { const v = (location.hash.split('/')[1] || ''); document.querySelectorAll('.tabbar a, .topnav a').forEach(a => a.classList.toggle('on', (a.getAttribute('href').split('/')[1] || '') === v)); };
-  addEventListener('hashchange', markTab); markTab();
 </script>
 </body>
 </html>

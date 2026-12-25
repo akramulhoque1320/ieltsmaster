@@ -1,7 +1,12 @@
 // ---------- state ----------
 const KEY = 'vocab20-state';
-const S = Object.assign({ known: {}, weak: {}, gp: {}, dn: {}, ppd: 4 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const fresh = () => ({ known: {}, weak: {}, gp: {}, dn: {}, ppd: 4 });
+const ROOT = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); // vocab progress sits at the top level
+ROOT.l = Object.assign(fresh(), ROOT.l);                                           // listening progress
+const save = () => localStorage.setItem(KEY, JSON.stringify(ROOT));
+const COURSES = { v: { name: 'Vocab', words: VOCAB, st: ROOT }, l: { name: 'Listening', words: LISTEN, st: ROOT.l } };
+let S = ROOT, WORDS = VOCAB, H = '#/v', LIS = false; // current course: progress, words, link prefix, is it listening
+function useCourse(c) { S = COURSES[c].st; WORDS = COURSES[c].words; H = `#/${c}`; LIS = c === 'l'; setPlan(); }
 const setKnown = (id, v) => { if (v) { S.known[id] = 1; delete S.weak[id]; } else delete S.known[id]; save(); };
 const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
 
@@ -17,16 +22,15 @@ let TIMER = null;
 let perDay, NEW_DAYS, TOTAL_DAYS, REVISION;
 function setPlan() {
   perDay = PART * S.ppd;               // 3 parts = 45 words, 4 parts = 60 words
-  NEW_DAYS = Math.ceil(VOCAB.length / perDay);
+  NEW_DAYS = Math.ceil(WORDS.length / perDay);
   const a = Math.ceil(NEW_DAYS / 3);
   REVISION = { [NEW_DAYS + 1]: [1, a], [NEW_DAYS + 2]: [a + 1, 2 * a], [NEW_DAYS + 3]: [2 * a + 1, NEW_DAYS] };
   TOTAL_DAYS = NEW_DAYS + 3;
-  const b = document.querySelector('.brand'); if (b) b.textContent = `📚 ${TOTAL_DAYS} Days Synonyms`;
 }
 setPlan();
 const dayWords = d => {
-  if (REVISION[d]) { const [a, b] = REVISION[d]; return VOCAB.slice((a - 1) * perDay, b * perDay); }
-  return VOCAB.slice((d - 1) * perDay, d * perDay);
+  if (REVISION[d]) { const [a, b] = REVISION[d]; return WORDS.slice((a - 1) * perDay, b * perDay); }
+  return WORDS.slice((d - 1) * perDay, d * perDay);
 };
 const dayParts = d => { const ws = dayWords(d), out = []; for (let i = 0; i < ws.length; i += PART) out.push(ws.slice(i, i + PART)); return out; };
 const gid = ws => ws[0].id / PART;     // global part number, stable whatever the day size
@@ -41,18 +45,20 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
 const knownIn = ws => ws.filter(w => S.known[w.id]).length;
-const speak = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; speechSynthesis.speak(u); } catch (e) {} };
+const speak = (t, rate = 1) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
 window.speak = speak;
+const canSpeak = 'speechSynthesis' in window;
 
 function getSet(key) {
-  if (key === 'all') return { title: 'All words', words: VOCAB };
-  if (key === 'weak') return { title: 'Weak words', words: VOCAB.filter(w => S.weak[w.id]) };
+  if (key === 'all') return { title: 'All words', words: WORDS };
+  if (key === 'weak') return { title: 'Weak words', words: WORDS.filter(w => S.weak[w.id]) };
   const m = key.match(/^d(\d+)(?:p(\d+))?$/);
   const d = +m[1], p = m[2] ? +m[2] : 0;
   if (p) return { title: `Day ${d} · Part ${p}`, words: dayParts(d)[p - 1] || [], day: d, part: p };
   return { title: `Day ${d} Test`, words: dayWords(d), day: d };
 }
 
+const altLine = w => w.alt && w.alt.length ? `<span class="mut">এভাবেও ঠিক: ${w.alt.map(esc).join(', ')}</span>` : '';
 const synLine = w => w.syn.map(x => `<span class="sy">${esc(x)}<small class="sb"> : ${esc(synBn(x))}</small></span>`).join('<span class="eq"> = </span>');
 function rowHTML(w) {
   return `<div class="row ${S.known[w.id] ? 'known' : ''}" data-id="${w.id}">
@@ -60,7 +66,7 @@ function rowHTML(w) {
     <span class="sl">${w.id + 1}.</span>
     <div><div class="w">${esc(w.word)}</div>
       ${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}
-      <div class="bn">${esc(w.bn)}</div></div>
+      <div class="bn">${esc(w.bn)}</div>${altLine(w)}</div>
     <button class="spk" onclick="speak(${esc(JSON.stringify(w.word))})">🔊</button>
   </div>`;
 }
@@ -79,36 +85,42 @@ function home() {
   for (let d = 1; d <= TOTAL_DAYS; d++) {
     const ws = dayWords(d), rev = REVISION[d], parts = dayParts(d);
     const open = dayOpen(d);
-    days += `<a class="day ${isDone(d) ? 'done' : ''} ${rev ? 'rev' : ''} ${open ? '' : 'lock'}" ${open ? `href="#/day/${d}"` : ''}>
+    days += `<a class="day ${isDone(d) ? 'done' : ''} ${rev ? 'rev' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/day/${d}"` : ''}>
       <div class="n">Day ${d} ${isDone(d) ? '✅' : open ? '' : '🔒'}</div>
       <div class="s">${rev ? `Revision: Day ${rev[0]}–${rev[1]}` : `#${ws[0].id + 1}–${ws[ws.length - 1].id + 1} · ${parts.length} part`}</div>
       <div class="s">${rev ? '' : `${parts.filter(passed).length}/${parts.length} part passed`}</div>
       <div class="bar"><i style="width:${pct(knownIn(ws), ws.length)}%"></i></div></a>`;
   }
   $app.innerHTML = `
-    <h1>Cambridge Reading Synonyms in ${TOTAL_DAYS} Days</h1>
-    <p class="mut bn">মোট ${VOCAB.length}টি synonym। প্রতিটা part এ ${PART}টা word। প্রতিদিন ${S.ppd}টা part (${perDay}টা word), দিন ১–${NEW_DAYS} নতুন word, শেষ ৩ দিন রিভিশন।</p>
+    <a href="#/ielts">← IELTS</a>
+    <h1>${LIS ? '🎧 Listening Spelling' : 'Cambridge Reading Synonyms'} in ${TOTAL_DAYS} Days</h1>
+    <p class="mut bn">মোট ${WORDS.length}টি ${LIS ? 'word' : 'synonym'}। প্রতিটা part এ ${PART}টা word। প্রতিদিন ${S.ppd}টা part (${perDay}টা word), দিন ১–${NEW_DAYS} নতুন word, শেষ ৩ দিন রিভিশন।</p>
     <div class="card bn"><b>প্রতিদিন কয়টা part?</b>
       <div class="btns">
-        <button data-ppd="3" class="${S.ppd === 3 ? 'pri' : ''}">৩ part (৪৫ word) → ${Math.ceil(VOCAB.length / 45) + 3} দিন</button>
-        <button data-ppd="4" class="${S.ppd === 4 ? 'pri' : ''}">৪ part (৬০ word) → ${Math.ceil(VOCAB.length / 60) + 3} দিন</button>
+        <button data-ppd="3" class="${S.ppd === 3 ? 'pri' : ''}">৩ part (৪৫ word) → ${Math.ceil(WORDS.length / 45) + 3} দিন</button>
+        <button data-ppd="4" class="${S.ppd === 4 ? 'pri' : ''}">৪ part (৬০ word) → ${Math.ceil(WORDS.length / 60) + 3} দিন</button>
       </div>
       <span class="mut" style="font-size:13px">বদলালেও আপনার pass করা part গুলো হারাবে না।</span></div>
     <div class="stats">
-      <div class="card stat"><b>${k}/${VOCAB.length}</b><span class="mut">Learned</span></div>
+      <div class="card stat"><b>${k}/${WORDS.length}</b><span class="mut">Learned</span></div>
       <div class="card stat"><b>${doneN}/${TOTAL_DAYS}</b><span class="mut">Days done</span></div>
       <div class="card stat"><b>${Object.keys(S.weak).length}</b><span class="mut">Weak words</span></div>
     </div>
-    <div class="bar"><i style="width:${pct(k, VOCAB.length)}%"></i></div>
-    <div class="btns"><a class="btn pri" href="#/day/${next}">▶ Continue: Day ${next}</a></div>
+    <div class="bar"><i style="width:${pct(k, WORDS.length)}%"></i></div>
+    <div class="btns"><a class="btn pri" href="${H}/day/${next}">▶ Continue: Day ${next}</a></div>
 
     <h2>কিভাবে পড়বে</h2>
     <div class="card bn"><ol class="tips">
-      <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
+${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাংলা অর্থ দেখো আর উচ্চারণ শোনো। বানানটা মুখস্থ করো।</li>
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> audio শুনে সঠিক spelling লিখবে।
+        <br>🐢 <b>Section A (১৫টা):</b> একটু ধীরে বলবে
+        <br>🎧 <b>Section B (১৫টা):</b> একই word, স্বাভাবিক speed এ
+        <br>একটা অক্ষর ভুল হলেও ভুল, আসল IELTS এর মতো। বড়/ছোট হাতের অক্ষরে সমস্যা নেই।</li>
+` : `      <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
       <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
         <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
         <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
-      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
+`}      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
       <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। ৩০ এর মধ্যে ২৯ না পেলে পরের part খুলবে না। ভুলগুলো পড়ে আবার পুরো ৩০ মার্কের exam।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${PASS_DAY}%+</b> পেলে পরের Day খুলবে।</li>
       <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
@@ -120,40 +132,40 @@ function home() {
 }
 
 function dayView(d) {
-  if (!dayOpen(d)) { $app.innerHTML = `<a href="#/">← Plan</a><div class="card bn" style="margin-top:12px">🔒 Day ${d} বন্ধ। আগে Day ${d - 1} এর Day Test এ ${PASS_DAY}%+ পাও।<div class="btns"><a class="btn pri" href="#/day/${d - 1}">Day ${d - 1} এ যাও</a></div></div>`; return; }
+  if (!dayOpen(d)) { $app.innerHTML = `<a href="${H}">← Plan</a><div class="card bn" style="margin-top:12px">🔒 Day ${d} বন্ধ। আগে Day ${d - 1} এর Day Test এ ${PASS_DAY}%+ পাও।<div class="btns"><a class="btn pri" href="${H}/day/${d - 1}">Day ${d - 1} এ যাও</a></div></div>`; return; }
   const parts = dayParts(d), rev = REVISION[d];
   const allPassed = parts.every(passed);
   const nDayQ = rev ? 40 : dayWords(d).length;
   const cards = parts.map((pw, i) => {
     const n = i + 1, open = partOpen(d, n), sc = passed(pw);
-    return `<a class="pcard ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="#/part/${d}/${n}"` : ''}>
+    return `<a class="pcard ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/part/${d}/${n}"` : ''}>
       <div class="pn">Part ${n}</div>
       <div class="pi">${sc ? '✅' : open ? '📖' : '🔒'}</div>
       <div class="ps">#${pw[0].id + 1}–${pw[pw.length - 1].id + 1} · ${pw.length} words</div>
       <div class="ps">${sc ? `Passed ${sc}%` : open ? 'Open করো' : `আগের part এ ${partNeed(partQ(PART))}/${partQ(PART)} লাগবে`}</div></a>`;
   }).join('');
   $app.innerHTML = `
-    <a href="#/">← Plan</a>
+    <a href="${H}">← Plan</a>
     <h1>Day ${d} ${rev ? '<span class="pill">Revision</span>' : ''} ${isDone(d) ? '✅' : ''}</h1>
     <p class="mut bn">${dayWords(d).length}টি word, ${parts.length}টি part। প্রতিটা part এ ${PART}টা word, test ${partQ(PART)}টা প্রশ্ন (${PART_MIN} মিনিট), পাস ${partNeed(partQ(PART))}/${partQ(PART)}।</p>
     <div class="pgrid">${cards}
-      <a class="pcard final ${allPassed ? '' : 'lock'} ${isDone(d) ? 'pass' : ''}" ${allPassed ? `href="#/quiz/d${d}"` : ''}>
+      <a class="pcard final ${allPassed ? '' : 'lock'} ${isDone(d) ? 'pass' : ''}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
         <div class="pn">🏁 Day ${d} Test</div><div class="pi">${isDone(d) ? '✅' : allPassed ? '📝' : '🔒'}</div>
         <div class="ps">সব ${nDayQ}টা word · ${Math.round(nDayQ * SEC_PER_Q / 60)} মিনিট</div>
         <div class="ps">${isDone(d) ? 'Done!' : allPassed ? `${PASS_DAY}%+ পেলে Day ${d + 1} খুলবে` : `সব part pass করলে খুলবে (${parts.filter(passed).length}/${parts.length})`}</div></a>
     </div>
-    <div class="btns">${d > 1 ? `<a class="btn" href="#/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="#/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
+    <div class="btns">${d > 1 ? `<a class="btn" href="${H}/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="${H}/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
 }
 
 function partView(d, n, showAll) {
   const parts = dayParts(d);
-  if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `#/day/${d}`; return; }
+  if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `${H}/day/${d}`; return; }
   const ws = parts[n - 1], sc = passed(ws), mins = PART_MIN, nq = partQ(ws.length);
-  const head = `<a href="#/day/${d}">← Day ${d}</a>
+  const head = `<a href="${H}/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা টিক প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
-      <div class="btns" style="justify-content:center"><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক), সময় ${mins} মিনিট, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
+      <div class="btns" style="justify-content:center"><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
       <div class="list">${ws.map(rowHTML).join('')}</div>${startCard}`;
@@ -164,7 +176,7 @@ function partView(d, n, showAll) {
     if (i >= ws.length) {
       $app.innerHTML = `${head}<div class="card bn" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🎉</div>
         <b>Part ${n} এর ${ws.length}টা word দেখা শেষ!</b><p class="mut">আরেকবার দেখতে চাইলে শুরু থেকে দেখো, নাহলে test দাও।</p>
-        <div class="btns" style="justify-content:center"><button id="again">↺ শুরু থেকে</button><button id="all">📋 সব একসাথে</button><a class="btn pri" href="#/quiz/d${d}p${n}">📝 Test শুরু করো (${mins} মিনিট)</a></div></div>`;
+        <div class="btns" style="justify-content:center"><button id="again">↺ শুরু থেকে</button><button id="all">📋 সব একসাথে</button><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো (${mins} মিনিট)</a></div></div>`;
       document.getElementById('again').onclick = () => { i = 0; draw(); };
       document.getElementById('all').onclick = () => partView(d, n, true);
       return;
@@ -174,10 +186,10 @@ function partView(d, n, showAll) {
       <p class="mut qhead"><span>Word ${i + 1}/${ws.length} · #${w.id + 1}</span><button id="all" style="padding:4px 10px;font-size:13px">📋 সব একসাথে</button></p>
       <div class="bar"><i style="width:${pct(i + 1, ws.length)}%"></i></div>
       <div class="card wordcard" id="wc">
-        <div class="wsl">#${w.id + 1}</div>
+        <div class="wsl">#${w.id + 1}${LIS ? ` · ${esc(w.letter)}` : ''}</div>
         <div class="big">${esc(w.word)}</div>
         ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}<small> : ${esc(synBn(x))}</small></span>`).join('')}</div>` : ''}
-        <div class="wbn bn">${esc(w.bn)}</div>
+        <div class="wbn bn">${esc(w.bn)}</div>${altLine(w)}
         <p class="mut" style="font-size:12px;margin:14px 0 0">কার্ডে tap করলে পরের word</p>
       </div>
       <div class="btns navbtns">
@@ -185,6 +197,7 @@ function partView(d, n, showAll) {
         <button id="spk">🔊</button>
         <button class="pri" id="next">${i === ws.length - 1 ? 'শেষ ✓' : 'পরের →'}</button>
       </div>`;
+    if (LIS) speak(w.word, .85);
     const next = () => { i++; try { speechSynthesis.cancel(); } catch (e) {} draw(); };
     const prev = () => { if (i > 0) { i--; draw(); } };
     document.getElementById('next').onclick = next;
@@ -202,14 +215,14 @@ function partView(d, n, showAll) {
 }
 
 function allView(letter = '', q = '') {
-  const letters = [...new Set(VOCAB.map(w => w.letter))];
-  $app.innerHTML = `<h1>All words <span class="mut" style="font-size:16px">(${VOCAB.length})</span></h1>
+  const letters = [...new Set(WORDS.map(w => w.letter))];
+  $app.innerHTML = `<h1>All words <span class="mut" style="font-size:16px">(${WORDS.length})</span></h1>
     <input type="search" id="q" placeholder="Search a word, synonym or Bangla meaning…" value="${esc(q)}">
-    <div class="letters"><button data-l="" class="${!letter ? 'on' : ''}">All</button>${letters.map(l => `<button data-l="${l}" class="${l === letter ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="letters"><button data-l="" class="${!letter ? 'on' : ''}">All</button>${letters.map(l => `<button data-l="${esc(l)}" class="${l === letter ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
     <div class="list" id="list"></div>`;
   const render = () => {
     const s = document.getElementById('q').value.trim().toLowerCase();
-    const ws = VOCAB.filter(w => (!letter || w.letter === letter) && (!s || [w.word, ...w.syn, w.bn].join(' ').toLowerCase().includes(s)));
+    const ws = WORDS.filter(w => (!letter || w.letter === letter) && (!s || [w.word, ...w.syn, w.bn].join(' ').toLowerCase().includes(s)));
     const list = document.getElementById('list');
     list.innerHTML = ws.length ? ws.map(rowHTML).join('') : '<p class="mut">No match.</p>';
     bindRows(list);
@@ -220,15 +233,15 @@ function allView(letter = '', q = '') {
 }
 
 function weakView() {
-  const ws = VOCAB.filter(w => S.weak[w.id]);
+  const ws = WORDS.filter(w => S.weak[w.id]);
   $app.innerHTML = `<h1>Weak words <span class="mut" style="font-size:16px">(${ws.length})</span></h1>
     <p class="mut bn">Flashcard এ "জানি না" দিলে বা test এ ভুল করলে word এখানে আসে। পরে ঠিক করলে চলে যায়।</p>
-    ${ws.length ? `<div class="btns"><a class="btn pri" href="#/flash/weak">🃏 Flashcards</a><a class="btn pri" href="#/quiz/weak">📝 Test</a></div>
+    ${ws.length ? `<div class="btns"><a class="btn pri" href="${H}/flash/weak">🃏 Flashcards</a><a class="btn pri" href="${H}/quiz/weak">📝 Test</a></div>
     <div class="list">${ws.map(rowHTML).join('')}</div>` : '<div class="card">🎉 No weak words right now.</div>'}`;
   bindRows($app);
 }
 
-const backOf = (set, key) => set.day ? (set.part ? `#/part/${set.day}/${set.part}` : `#/day/${set.day}`) : key === 'weak' ? '#/weak' : '#/all';
+const backOf = (set, key) => set.day ? (set.part ? `${H}/part/${set.day}/${set.part}` : `${H}/day/${set.day}`) : key === 'weak' ? `${H}/weak` : `${H}/all`;
 
 function flashView(key) {
   const set = getSet(key);
@@ -238,7 +251,7 @@ function flashView(key) {
     if (!cards.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No cards.</div>`; return; }
     if (i >= cards.length) {
       $app.innerHTML = `<a href="${back}">← Back</a><h1>Done! 🎉</h1><div class="card">You knew <b>${ok}/${cards.length}</b> cards.</div>
-        <div class="btns"><button class="pri" id="again">Again</button><a class="btn" href="#/quiz/${key}">📝 Take the test</a></div>`;
+        <div class="btns"><button class="pri" id="again">Again</button><a class="btn" href="${H}/quiz/${key}">📝 Take the test</a></div>`;
       document.getElementById('again').onclick = () => flashView(key); return;
     }
     const w = cards[i];
@@ -265,8 +278,12 @@ function flashView(key) {
 const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[’']/g, '').replace(/[^a-z0-9%]+/g, ' ').trim()
   .replace(/^(to|a|an|the) /, '').replace(/ +/g, ' ');
 
-// every question is a tick question: 'syn' (word -> synonym), 'bn' (Bangla -> English) or 'twist'
+// typed spelling must be exact; only capitals, apostrophes and hyphen/space do not matter
+const spellOk = (text, w) => !!norm(text) && [w.word, ...w.alt].some(x => norm(x) === norm(text));
+
+// vocab questions are all tick questions: 'syn' (word -> synonym), 'bn' (Bangla -> English) or 'twist'
 function makeQuestion(w, kind) {
+  if (kind === 'slow' || kind === 'audio') return { tag: kind === 'slow' ? '🐢 ধীরে শুনে লেখো' : '🎧 শুনে লেখো', listen: true, rate: kind === 'slow' ? .75 : 1, sub: w.same ? `অর্থ: ${esc(w.bn)}` : '' };
   if (kind === 'twist') return twistQuestion(w);
   if (kind === 'bn')
     return { tag: '🇧🇩 বাংলা → English', prompt: w.bn, sub: 'এই বাংলা অর্থের English word কোনটি?', answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]), bn: true };
@@ -323,18 +340,18 @@ function twistQuestion(w) {
 
 function quizView(key) {
   const set = getSet(key);
-  if (set.day && (!dayOpen(set.day) || (set.part ? !partOpen(set.day, set.part) : !dayParts(set.day).every(passed)))) { location.hash = `#/day/${set.day}`; return; }
+  if (set.day && (!dayOpen(set.day) || (set.part ? !partOpen(set.day, set.part) : !dayParts(set.day).every(passed)))) { location.hash = `${H}/day/${set.day}`; return; }
   const max = set.part || (set.day && !REVISION[set.day]) ? set.words.length : key === 'all' ? 50 : REVISION[set.day] ? 40 : 30;
   let qs, plan, sections = null;
   if (set.part) {
-    // all tick, every word once in each section. Section A: word -> synonym, Section B: twisted synonym questions
+    // every word once in each section. Vocab: word -> synonym, then twisted. Listening: slow audio, then normal speed
     const A = shuffle(set.words), B = shuffle(set.words);
     qs = [...A, ...B];
-    plan = [...A.map(() => 'syn'), ...B.map(() => 'twist')];
+    plan = [...A.map(() => LIS ? 'slow' : 'syn'), ...B.map(() => LIS ? 'audio' : 'twist')];
     sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, qs.length, 'Section B · ঘুরিয়ে-পেঁচিয়ে']];
   } else {
     qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
-    plan = shuffle(qs.map((_, i) => ['syn', 'bn', 'twist'][i % 3]));
+    plan = shuffle(qs.map((_, i) => LIS ? 'audio' : ['syn', 'bn', 'twist'][i % 3]));
   }
   let i = 0, score = 0, ended = false;
   const wrongs = [];
@@ -358,16 +375,27 @@ function quizView(key) {
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
-        <div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
-        <div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>
+        ${q.listen ? `<div class="listen"><button class="pri" id="play" aria-label="আবার শোনো">🔊</button><button id="slow">🐢 আরও ধীরে</button></div>${canSpeak ? '' : '<p class="bn" style="color:var(--bad)">এই browser এ audio চলে না। Chrome বা Safari তে খোলো।</p>'}` : `<div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>`}${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
+        ${q.listen ? `<input class="ans" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="যা শুনলে তার spelling লেখো">
+        <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>` : `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`}
         <div id="fb"></div></div></div>`;
-    const finish = ok => {
+    const finish = (ok, typed) => {
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
-      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>
-        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b> = ${synLine(w)}<br>${esc(w.bn)}</p></div>
+      document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
+        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p></div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
       const nx = document.getElementById('nx'); nx.onclick = () => { i++; draw(); }; nx.focus();
     };
+    if (q.listen) {
+      const inp = document.getElementById('ans'), id = x => document.getElementById(x);
+      const say = rate => { speak(w.word, rate); if (!inp.disabled) inp.focus(); };
+      const answer = typed => { if (inp.disabled) return; inp.disabled = id('chk').disabled = id('skip').disabled = true; const ok = spellOk(typed, w); inp.classList.add(ok ? 'okin' : 'badin'); finish(ok, typed); };
+      const submit = () => inp.value.trim() ? answer(inp.value.trim()) : inp.focus();
+      id('play').onclick = () => say(q.rate); id('slow').onclick = () => say(.5);
+      id('chk').onclick = submit; id('skip').onclick = () => answer('');
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+      say(q.rate); return;
+    }
     const btns = [...$app.querySelectorAll('.opts button')];
     btns.forEach((b, idx) => b.onclick = () => {
       const ok = q.opts[idx] === q.answer;
@@ -389,9 +417,9 @@ function quizView(key) {
     $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} মার্ক (${p}%)</h1>
       <div class="card bn">${pass ? (set.part ? (set.part < nParts ? `🎉 পাস! Part ${set.part + 1} খুলে গেছে।` : `🎉 সব part শেষ! এবার Day ${set.day} Test দাও।`) : set.day ? `🎉 Day ${set.day} done! Day ${set.day + 1} খুলে গেছে।` : '🎉 দারুণ!') : `❌ Fail। পাস করতে <b>${needMarks}/${qs.length}</b> লাগবে, পেয়েছ ${score}। পরের ধাপে যাওয়া যাবে না।<br>নিচের ${uniqW.length}টা ভুল word ভালো করে পড়ো, তারপর আবার ${qs.length} মার্কের exam দাও।`}</div>
       <div class="btns">${pass ? '<button id="again">Retry</button>' : ''}
-      ${set.part && pass ? (set.part < nParts ? `<a class="btn ok" href="#/part/${set.day}/${set.part + 1}">Next: Part ${set.part + 1} →</a>` : `<a class="btn ok" href="#/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}
-      ${!pass && set.day ? `<a class="btn" href="${set.part ? `#/part/${set.day}/${set.part}` : `#/day/${set.day}`}">📖 পুরো part আবার পড়ো</a>` : ''}
-      ${set.day && !set.part && pass && set.day < TOTAL_DAYS ? `<a class="btn ok" href="#/day/${set.day + 1}">Day ${set.day + 1} →</a>` : ''}</div>
+      ${set.part && pass ? (set.part < nParts ? `<a class="btn ok" href="${H}/part/${set.day}/${set.part + 1}">Next: Part ${set.part + 1} →</a>` : `<a class="btn ok" href="${H}/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}
+      ${!pass && set.day ? `<a class="btn" href="${set.part ? `${H}/part/${set.day}/${set.part}` : `${H}/day/${set.day}`}">📖 পুরো part আবার পড়ো</a>` : ''}
+      ${set.day && !set.part && pass && set.day < TOTAL_DAYS ? `<a class="btn ok" href="${H}/day/${set.day + 1}">Day ${set.day + 1} →</a>` : ''}</div>
       ${uniqW.length ? `<h2>${pass ? 'ভুলগুলো' : '📖 এগুলো পড়ো'} (${uniqW.length}টা word)</h2><div class="list">${uniqW.map(rowHTML).join('')}</div>` : ''}
       ${!pass ? `<div class="card bn" style="margin-top:14px;text-align:center"><b>ভুলগুলো পড়া শেষ?</b><div class="btns" style="justify-content:center"><button class="pri" id="again2">📝 আবার ${qs.length} মার্কের exam দাও</button></div></div>` : ''}`;
     const ag = document.getElementById('again') || document.getElementById('again2'); ag.onclick = () => quizView(key);
@@ -401,11 +429,37 @@ function quizView(key) {
   draw();
 }
 
+// ---------- main menu ----------
+const menuCard = (href, icon, name, info, words, st) => `<a class="pcard ${href ? '' : 'lock'}" ${href ? `href="${href}"` : ''}>
+  <div class="pi">${icon}</div><div class="pn">${name}</div><div class="ps bn">${info}</div>
+  ${st ? `<div class="ps">${Object.keys(st.known).length}/${words.length} learned</div><div class="bar" style="width:100%"><i style="width:${pct(Object.keys(st.known).length, words.length)}%"></i></div>` : ''}</a>`;
+function menuView() {
+  $app.innerHTML = `<h1 class="bn">কোনটা practice করবে?</h1><div class="pgrid">
+    ${menuCard('#/ielts', '🎓', 'IELTS', 'Vocab, Listening, Reading')}
+    ${menuCard('', '📘', 'GRE', '🔒 শীঘ্রই আসছে')}</div>`;
+}
+function ieltsView() {
+  $app.innerHTML = `<a href="#/">← Home</a><h1>🎓 IELTS</h1><div class="pgrid">
+    ${menuCard('#/v', '📚', 'Vocab', 'Synonym আর বাংলা অর্থ', VOCAB, ROOT)}
+    ${menuCard('#/l', '🎧', 'Listening', 'Audio শুনে spelling লেখো', LISTEN, ROOT.l)}
+    ${menuCard('', '📖', 'Reading', '🔒 শীঘ্রই আসছে')}</div>`;
+}
+// top bar and bottom tabs follow the current course; the menu pages have none
+function setNav(c, view) {
+  document.body.classList.toggle('menu', !c);
+  document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : '📚'} IELTS ${COURSES[c].name}` : '🎓 IELTS & GRE';
+  document.querySelectorAll('[data-v]').forEach(a => { a.href = a.dataset.v ? `#/${c}/${a.dataset.v}` : `#/${c}`; a.classList.toggle('on', a.dataset.v.split('/')[0] === (view || '')); });
+}
+
 // ---------- router ----------
 function route() {
-  const [, view, arg, arg2] = (location.hash || '#/').split('/');
-  window.scrollTo(0, 0); clearInterval(TIMER);
-  if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `#/part/${arg}/${arg2}`) : dayView(+arg);
+  const seg = (location.hash || '#/').split('/').slice(1);
+  if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
+  window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
+  const [c, view, arg, arg2] = seg;
+  if (c !== 'v' && c !== 'l') { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
+  useCourse(c); setNav(c, view);
+  if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `${H}/part/${arg}/${arg2}`) : dayView(+arg);
   if (view === 'part' && +arg >= 1 && +arg <= TOTAL_DAYS) return partView(+arg, +arg2 || 1);
   if (view === 'all') return allView();
   if (view === 'weak') return weakView();

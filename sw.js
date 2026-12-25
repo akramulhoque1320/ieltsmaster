@@ -1,6 +1,6 @@
 // Network first, cache fallback: always fresh when online, still works offline.
-const CACHE = 'vocab20-v14';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'syn_bn.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'vocab20-v15';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'syn_bn.js', 'listening.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
