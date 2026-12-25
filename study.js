@@ -28,10 +28,19 @@ const READING = (() => { const out = []; let t;
 const TOPIC_Q = 30;                    // marks in the test of a whole topic
 const best = id => ROOT.r.gp[id];
 const setBest = (id, p) => { ROOT.r.gp[id] = Math.max(best(id) || 0, p); save(); };
-const topicSteps = t => { const s = t.parts.map((p, i) => ({ id: t.id + (i + 1), name: `Part ${i + 1}`, sub: p.name, n: p.qs.length, href: `#/r/${t.id}/${i + 1}` }));
+// all questions of a topic, each once
+const allQs = t => [...new Set([...t.parts.flatMap(p => p.qs), ...t.units.flatMap(u => u.qs)])];
+// the way through a topic: its lessons one after the other, then mistakes, drill and the topic test
+function topicSteps(t) {
+  const old = [1, 2, 3].every(n => best(t.id + n));   // finished when the topic still had three parts
+  const s = t.units.map((u, i) => ({ id: `${t.id}u${i + 1}`, name: u.name, sub: u.sub || '', unit: i, n: UNIT_N, old, href: `#/r/${t.id}/u${i + 1}` }));
+  if (t.id === 'tense') t.parts.slice(0, 3).forEach((p, i) => s.push({ id: t.id + (i + 1), name: `মিশ্র: ${p.name}`, sub: 'কয়েকটা tense একসাথে', n: p.qs.length, href: `#/r/${t.id}/${i + 1}` }));
+  s.push({ id: t.id + 4, name: t.parts[3].name, sub: 'সবাই যে ভুল করে', n: t.parts[3].qs.length, href: `#/r/${t.id}/4` });
   if (DRILLS[t.id]) s.push({ id: t.id + 'D', name: DRILLS[t.id].name, sub: 'প্রতিবার নতুন প্রশ্ন', n: DRILL_N, href: `#/r/${t.id}/d` });
-  s.push({ id: t.id + 'T', name: '🏁 Topic Test', sub: 'সব part মিলিয়ে', n: TOPIC_Q, href: `#/r/${t.id}/t` });
-  s.forEach((x, i) => { x.done = !!best(x.id); x.open = x.done || i === 0 || s[i - 1].done; }); return s; };
+  s.push({ id: t.id + 'T', name: '🏁 Topic Test', sub: 'সব মিলিয়ে', n: TOPIC_Q, href: `#/r/${t.id}/t` });
+  s.forEach((x, i) => { const two = x.unit !== undefined, a = best(x.id), b = two ? best(x.id + 'B') : a;   // a lesson has two tests
+    x.t1 = !!a || !!x.old; x.t2 = !!b || !!x.old; x.done = x.t1 && x.t2; x.score = x.done ? Math.round(((a || 93) + (b || 93)) / 2) : 0; x.open = x.done || i === 0 || s[i - 1].done; }); return s;
+}
 const topicDone = t => !!best(t.id + 'T');
 
 // answers: capitals, punctuation and small number spellings do not matter
@@ -39,14 +48,23 @@ const NUMS = { 3: 'three', 12: 'twelve', 30: 'thirty' };
 const plain = s => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/%/g, ' per cent ').replace(/percent/g, 'per cent').replace(/[^a-z0-9']+/g, ' ').trim().split(/ +/).map(w => NUMS[w] || w).join(' ');
 const answerOk = (q, text) => !!plain(text) && q.a.some(x => plain(x) === plain(text));
 // word tiles; the first word loses its capital so it does not give the order away
-const tiles = s => s.split(' ').map((w, i) => i || /^(I|Tokyo|Rahim|Rina|Rafi|English|Bangla|Dhaka)$/.test(w) ? w : w[0].toLowerCase() + w.slice(1));
+const tiles = s => s.split(' ').map((w, i) => i || /^(I|Tokyo|Rahim|Rina|Rafi|English|Bangla|Dhaka|Cox's)$/.test(w) ? w : w[0].toLowerCase() + w.slice(1));
 
 // one test: the questions once, then only the mistakes until they are right. Same pass rule as everywhere
-function studyQuiz({ title, back, qs, top = '', onPass, next }) {
+// `keep` names a long test: where it stands is remembered on this device
+const runKey = () => `${storeKey()}:run`;
+const allRuns = () => { try { return JSON.parse(localStorage.getItem(runKey())) || {}; } catch (e) { return {}; } };
+const loadRun = id => allRuns()[id];
+const saveRun = (id, r) => { const all = allRuns(); delete all[id]; if (r) all[id] = r; Object.keys(all).slice(0, -6).forEach(k => delete all[k]); localStorage.setItem(runKey(), JSON.stringify(all)); };
+function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
+  const old = keep && loadRun(keep); if (typeof qs === 'function') qs = old ? old.qs : qs();
   let i = 0, score = 0, list = qs, final = false, miss = [];
+  if (old) { ({ i, score, final } = old); miss = old.miss.map(n => qs[n]); list = old.list.map(n => qs[n]); }
+  const stand = () => { if (keep) saveRun(keep, { qs, i, score, final, miss: miss.map(q => qs.indexOf(q)), list: list.map(q => qs.indexOf(q)) }); };
   const draw = () => {
     if (i >= list.length) return result();
-    const q = list[i], opts = q.k === 'm' ? shuffle(q.opts) : q.opts;
+    stand();
+    const q = list[i], opts = q.k === 'm' && q.opts.length > 2 ? shuffle(q.opts) : q.opts;
     const tag = { m: '✅ টিক দাও', t: '🔎 TRUE / FALSE / NOT GIVEN', g: '✏️ ফাঁকা জায়গা পূরণ করো', b: '🧱 শব্দ সাজাও', a: '🎧 শুনে লেখো' }[q.k];
     $app.innerHTML = `<div class="quizwrap ${top ? 'wide' : ''}"><a href="${back}">← ${esc(title)}</a>
       <p class="mut qhead"><span>${final ? `🔁 ভুল প্রশ্ন ${i + 1}/${list.length}` : `Question ${i + 1}/${list.length} · Score ${score}`}</span></p><div class="bar"><i style="width:${pct(i, list.length)}%"></i></div>
@@ -63,6 +81,7 @@ function studyQuiz({ title, back, qs, top = '', onPass, next }) {
       if (answered) return; answered = true;
       if (q.id && !ok) ROOT.r.wk[q.id] = 1; else if (q.id && !final) delete ROOT.r.wk[q.id];   // the notebook of mistakes
       logAnswer(); if (ok) { if (!final) score++; } else miss.push(q);
+      if (keep) { i++; stand(); i--; }
       $app.querySelectorAll('.qcard button:not(#play):not(#slow),.qcard input').forEach(b => b.disabled = true);
       const right = q.k === 'a' ? q.full : q.a[0];
       el('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তোমার উত্তর: <s>${esc(typed)}</s></span>` : ''}
@@ -86,7 +105,7 @@ function studyQuiz({ title, back, qs, top = '', onPass, next }) {
   };
   const result = () => {
     const need = partNeed(qs.length), pass = score >= need || !miss.length, wrong = miss;
-    if (pass) onPass(pct(score, qs.length) || 1);
+    if (pass) { onPass(pct(score, qs.length) || 1); if (keep) saveRun(keep); } else stand();
     const nx = pass && next && next();
     $app.innerHTML = `<a href="${back}">← ${esc(title)}</a><h1>Score: ${score}/${qs.length}</h1>
       <div class="card bn">${pass ? `🎉 পাস!${score < need ? ' ভুলগুলো সব ঠিক করেছ।' : ''}` : `পাস ${need}/${qs.length}। পুরো test আবার দিতে হবে না, শুধু নিচের ${wrong.length}টা আবার দাও। সব ঠিক হলেই পাস।`}</div>
@@ -100,31 +119,50 @@ function studyQuiz({ title, back, qs, top = '', onPass, next }) {
 }
 
 const tileRow = (href, icon, name, small, nx, p) => `<a class="tile" data-c="r" href="${href}">${ring(p, `<span class="ti">${icon}</span>`, 'sm')}<div><b class="bn">${name}</b><small class="bn">${small}</small>${nx ? `<small class="nx bn">${nx}</small>` : ''}</div><span class="ar">→</span></a>`;
-function grammarView(id, step) {
+function grammarView(id, step, mode) {
   if (id === 'boss') return studyQuiz({ title: '👑 Boss Test', back: '#/r', qs: bossSet(), onPass: p => setBest('boss', p) });
   if (id === 'weak' && weakQs().length) return studyQuiz({ title: '📒 ভুলের খাতা', back: '#/r', qs: shuffle(weakQs()).slice(0, 20), onPass: () => {} });
   const t = GRAMMAR.find(x => x.id === id);
   if (!t) {
     $app.innerHTML = `<a href="#/ielts">← IELTS</a><h1>✍️ Grammar</h1><p class="mut bn">উপর থেকে নিচে একটা একটা করে শেষ করো। আগে নিয়ম, তারপর practice।</p>
-      <div class="tiles">${tileRow('#/r/boss', '👑', 'Boss Test', 'সব grammar মিলিয়ে ৩০টা প্রশ্ন, প্রতিবার নতুন', best('boss') ? `সেরা ${best('boss')}%` : 'সব topic শেষ করে দাও', best('boss') || 0)}${weakQs().length ? tileRow('#/r/weak', '📒', 'ভুলের খাতা', `${weakQs().length}টা প্রশ্নে আগে ভুল হয়েছিল`, 'প্রতিদিন এটা দিয়ে শুরু করো', 0) : ''}${GRAMMAR.map(t => { const s = topicSteps(t), n = s.filter(x => x.done).length, nx = s.find(x => !x.done); return tileRow(`#/r/${t.id}`, t.icon, t.name, `${n}/${s.length} শেষ`, nx ? `${nx.name}${nx.sub ? ': ' + nx.sub : ''}` : '✅ শেষ', pct(n, s.length)); }).join('')}</div>`;
+      <div class="tiles">${tileRow('#/r/boss', '👑', 'Boss Test', 'সব grammar মিলিয়ে ৩০টা প্রশ্ন, প্রতিবার নতুন', best('boss') ? `সেরা ${best('boss')}%` : 'সব topic শেষ করে দাও', best('boss') || 0)}${weakQs().length ? tileRow('#/r/weak', '📒', 'ভুলের খাতা', `${weakQs().length}টা প্রশ্নে আগে ভুল হয়েছিল`, 'প্রতিদিন এটা দিয়ে শুরু করো', 0) : ''}${GRAMMAR.map(t => { const s = topicSteps(t), n = s.filter(x => x.done).length, nx = s.find(x => !x.done); return tileRow(`#/r/${t.id}`, t.icon, t.name, `${n}/${s.length} শেষ`, nx ? `${esc(nx.name)}` : '✅ শেষ', pct(n, s.length)); }).join('')}</div>`;
     return;
   }
   const steps = topicSteps(t), back = `#/r/${t.id}`;
+  const bindSay = () => $app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say.replace(/ \/ /g, '. ')));
   if (step) {
     const s = steps.find(x => x.href.endsWith('/' + step));
     if (!s || !s.open) return location.replace(back);
-    // topic test: 7 questions from each part, the rest from any part
-    const mix = t.parts.map(p => shuffle(p.qs)), qs = step === 'd' ? DRILLS[t.id].make() : step === 't' ? shuffle([...mix.flatMap(a => a.slice(0, 7)), ...shuffle(mix.flatMap(a => a.slice(7)))].slice(0, TOPIC_Q)) : shuffle(t.parts[+step - 1].qs);
-    return studyQuiz({ title: t.name, back, qs, onPass: p => setBest(s.id, p), next: () => topicSteps(t).find(x => !x.done) || (x => x && { name: x.name, href: `#/r/${x.id}` })(GRAMMAR.find(x => !topicDone(x))) });
+    const onPass = p => setBest(s.id, p), next = () => topicSteps(t).find(x => !x.done) || (x => x && { name: x.name, href: `#/r/${x.id}` })(GRAMMAR.find(x => !topicDone(x)));
+    if (s.unit !== undefined) {
+      if (mode === 'p') return studyQuiz({ title: s.name, back: s.href, qs: unitQs(t, s.unit, 10), onPass: () => {}, next: () => (s.t1 ? null : { name: 'Test ১', href: `${s.href}/t` }) });
+      if (mode === 't' || mode === 'i') { const id = mode === 't' ? s.id : s.id + 'B';
+        return studyQuiz({ title: `${s.name} · ${mode === 't' ? 'বাংলা' : 'IELTS'}`, back: s.href, qs: () => unitTest(t, s.unit, mode === 't' ? 1 : 2, UNIT_N), keep: id, onPass: p => setBest(id, p), next: () => mode === 't' && !topicSteps(t)[s.unit].t2 ? { name: 'Test ২ (IELTS)', href: `${s.href}/i` } : next() }); }
+      const after = steps[steps.indexOf(s) + 1], open2 = s.t1 || s.t2, need = partNeed(UNIT_N), run = id => (r => r ? `${r.i}/${UNIT_N} পর্যন্ত হয়েছে, চালিয়ে যাও` : '')(loadRun(id));
+      const test = (i, name, sub, id, href, open, done, now) => stepCard({ i, name, sub, href, open, score: done ? best(id) || 93 : 0, now, icon: i ? '🎓' : 'অ', note: done ? 'পাস' : !open ? 'আগে Test ১ পাস করো' : run(id) || `পাস ${need}/${UNIT_N}` });
+      $app.innerHTML = `<a href="${back}" class="bn">← ${t.name}</a><h1 class="bn">${s.unit + 1}. ${esc(s.name)} ${s.done ? '<span class="pill">✓ পাস</span>' : ''}</h1>
+        ${unitLesson(t, s.unit)}
+        <h2 class="bn">পড়া শেষ? এবার করো</h2><div class="btns"><a class="btn bn" href="${s.href}/p">✏️ আগে একটু practice (১০টা)</a></div>
+        <div class="flow" data-c="r" style="margin-top:0"><div class="lane" style="--n:2">${test(0, 'Test ১: বাংলা', '৫০টা প্রশ্ন', s.id, `${s.href}/t`, true, s.t1, !s.t1)}${test(1, 'Test ২: IELTS', '৫০টা, Listening Reading Writing ধরনে', s.id + 'B', `${s.href}/i`, open2, s.t2, s.t1 && !s.t2)}</div></div>
+        <p class="mut bn">${after && !after.open ? `দুইটা test পাস করলে “${esc(after.name)}” খুলবে। ` : ''}মাঝখানে বন্ধ করলেও যেখানে ছিলে সেখান থেকে শুরু হবে।</p>`;
+      countUp();
+      return bindSay();
+    }
+    // topic test: every lesson gets its share, the rest from anywhere
+    const mix = t.units.map(u => shuffle(u.qs)), each = Math.floor(TOPIC_Q / (mix.length + 1)), chosen = new Set(mix.flatMap(a => a.slice(0, each)));
+    for (const q of shuffle(allQs(t))) if (chosen.size < TOPIC_Q) chosen.add(q);
+    const qs = step === 'd' ? DRILLS[t.id].make() : step === 't' ? shuffle([...chosen]) : shuffle(t.parts[+step - 1].qs);
+    return studyQuiz({ title: t.name, back, qs, onPass, next });
   }
-  $app.innerHTML = `<a href="#/r">← Grammar</a><h1 class="bn">${t.icon} ${t.name}</h1>
-    <h2 class="bn">আগে নিয়ম দেখো</h2>
-    <div class="list">${t.rules.map(([r, en, bn]) => `<div class="row"><div><div class="bn"><b>${esc(r)}</b></div><div class="rule-en">${esc(en)}</div><div class="mut bn">${esc(bn)}</div></div><button class="spk" data-say="${esc(en)}" aria-label="শোনো">🔊</button></div>`).join('')}</div>
-    ${t.id === 'tense' ? tenseLesson() : ''}
-    <h2 class="bn">যে ভুলগুলো সবাই করে</h2><div class="list">${t.parts[t.parts.length - 1].qs.map(q => `<div class="row"><div><div><s class="mut">${esc(q.fix)}</s></div><div><b>${esc(q.a[0])}</b></div><div class="mut bn">${esc(q.why)}</div></div></div>`).join('')}</div>
-    <h2 class="bn">তারপর practice</h2>
-    <div class="flow" data-c="r"><div class="lane" style="--n:3">${steps.map((s, i) => stepCard({ i, name: s.name, sub: esc(s.sub), href: s.href, open: s.open, score: best(s.id) || 0, now: s === steps.find(x => !x.done), icon: i + 1, note: s.done ? 'পাস' : s.open ? `${s.n}টা প্রশ্ন, পাস ${partNeed(s.n)}` : 'আগেরটা পাস করো' })).join('')}</div></div>`;
-  countUp(); $app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say.replace(/ \/ /g, '. ')));
+  const now = steps.find(x => !x.done), done = steps.filter(x => x.done).length, p = pct(done, steps.length);
+  $app.innerHTML = `<a href="#/r">← Grammar</a>
+    <section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${now ? 'এখন তোমার কাজ' : '🎉 এই topic শেষ!'}</p><h1 class="bn">${t.icon} ${t.name}</h1>
+      ${now ? `<a class="btn pri go bn" href="${now.href}">${esc(now.name)} →</a>` : ''}</div>${ring(p, `<b><span data-n="${p}">${p}</span>%</b><small class="bn">${done}/${steps.length} ধাপ</small>`)}</section>
+    <div class="flow" data-c="r"><div class="lane" style="--n:3">${steps.map((s, i) => stepCard({ i, name: esc(s.name), sub: esc(s.sub), href: s.href, open: s.open, score: s.score, now: s === now, icon: i + 1, note: s.done ? 'পাস' : s.open ? (s.unit !== undefined ? (s.t1 || s.t2 ? 'আর একটা test' : 'পড়ো →') : `${s.n}টা প্রশ্ন`) : 'আগেরটা পাস করো' })).join('')}</div></div>
+    <div style="margin-top:24px">${t.id === 'tense' ? endTable() + pairsHTML() : ''}
+    <details class="fold"><summary class="bn">📋 সব নিয়ম একসাথে</summary><div class="list" style="margin-top:10px">${t.rules.map(r => row3(...r, true)).join('')}</div></details>
+    <details class="fold"><summary class="bn">⚠️ যে ভুলগুলো সবাই করে</summary><div class="list" style="margin-top:10px">${t.parts[3].qs.map(q => `<div class="row"><div><div><s class="mut">${esc(q.fix)}</s></div><div><b>${esc(q.a[0])}</b></div><div class="mut bn">${esc(q.why)}</div></div></div>`).join('')}</div></details></div>`;
+  countUp(); bindSay();
 }
 
 function readingView(id, start) {

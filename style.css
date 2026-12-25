@@ -302,3 +302,5 @@ textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;bor
   .flow .final{padding:14px}.flow .final .pn{font-size:17px}.flow .final .flag{font-size:32px;width:52px;text-align:center}
 }
 @keyframes growy{from{transform:scaleY(0)}}
+.endcard{background:#f6f1fb;border-color:#ddcdee;margin-top:10px}.endcard .end{font-size:22px;font-weight:700;color:#6b3fa0;margin:4px 0}
+.form{border-collapse:collapse;margin:8px 0}.form th{width:30px;color:#6b3fa0}.form td{padding:4px 8px}.unitgo{margin-top:20px;text-align:center}.unitgo .btns{justify-content:center}

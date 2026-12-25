@@ -129,14 +129,13 @@ const be = s => s[0] === 'I' ? 'am' : s[3] ? 'is' : 'are', was = s => s[3] || s[
 const AUX = [(s, v) => [[], s[3] ? v[1] : v[0]], (s, v) => [[be(s)], v[2]], (s, v) => [[have(s)], v[4]], (s, v) => [[have(s), 'been'], v[2]], (s, v) => [[], v[3]], (s, v) => [[was(s)], v[2]],
   (s, v) => [['had'], v[4]], (s, v) => [['had', 'been'], v[2]], (s, v) => [['will'], v[0]], (s, v) => [['will', 'be'], v[2]], (s, v) => [['will', 'have'], v[4]], (s, v) => [['will', 'have', 'been'], v[2]]];
 const TIME = [['every week', 'প্রতি সপ্তাহে'], ['now', 'এখন'], ['', 'এইমাত্র'], ['for two hours', 'দুই ঘণ্টা ধরে'], ['yesterday', 'গতকাল'], ['when the guests came', 'অতিথিরা যখন এলো তখন'], ['before the guests came', 'অতিথিরা আসার আগেই'],
-  ['for two hours before the guests came', 'অতিথিরা আসার আগে দুই ঘণ্টা ধরে'], ['tomorrow', 'আগামীকাল'], ['at this time tomorrow', 'আগামীকাল এই সময়ে'], ['by tomorrow', 'আগামীকালের মধ্যে'], ['', '']];
-const LAST = 11;                       // the 12th tense is only shown and named, it is too rare to drill in Bangla
+  ['for two hours before the guests came', 'অতিথিরা আসার আগে দুই ঘণ্টা ধরে'], ['tomorrow', 'আগামীকাল'], ['at this time tomorrow', 'আগামীকাল এই সময়ে'], ['by tomorrow', 'আগামীকালের মধ্যে'], ["for two hours by ten o'clock", 'দশটা বাজলে দুই ঘণ্টা ধরে']];
 // tenses that could also be right with the same time words are never used as wrong options
-const NEAR = [[1, 3], [0, 3], [4, 6, 3], [2], [5, 6, 7], [4, 6, 7], [4, 5, 7], [4, 5, 6], [0, 1, 9, 10], [8, 1], [8, 9], []];
+const NEAR = [[1, 3], [0, 3], [4, 6, 3], [2], [5, 6, 7], [4, 6, 7], [4, 5, 7], [4, 5, 6], [0, 1, 9, 10], [8, 1, 11], [8, 9, 11], [8, 9, 10]];
 const enS = (t, s, v, time = true) => { const [a, m] = AUX[t](s, v), just = t === 2 && time ? ['just'] : []; return [s[0], ...a, ...just, m, v[5], time ? TIME[t][0] : ''].filter(Boolean).join(' ') + '.'; };
 function bnS(t, s, v) {
   const p = s[2], e = p ? 'ি' : 'ে', past = p ? 'িলাম' : 'িল', f = p ? '' : 'ে';
-  const verb = [p ? v[7] : v[8], v[9] + e, v[10] + e, v[9] + e, v[10] + past, v[9] + past, v[10] + past, v[9] + past, v[11] + f, `${v[12]} থাকব${f}`, `${v[13]} ফেলব${f}`][t];
+  const verb = [p ? v[7] : v[8], v[9] + e, v[10] + e, v[9] + e, v[10] + past, v[9] + past, v[10] + past, v[9] + past, v[11] + f, `${v[12]} থাকব${f}`, `${v[13]} ফেলব${f}`, `${v[12]} থাকব${f}`][t];
   return `${s[1]} ${TIME[t][1]} ${v[6]} ${verb}।`;
 }
 const pickOne = a => a[Math.random() * a.length | 0];
@@ -144,11 +143,12 @@ const whyT = t => `${TENSES[t][0]}: ${TENSES[t][2]}। ${TENSES[t][1]}।`;
 const short = { have: "'ve", has: "'s", had: "'d", will: "'ll", am: "'m", is: "'s", are: "'re" };
 function tenseQ(t, kind) {
   const s = pickOne(DS), v = pickOne(DV);
-  if (kind === 'name') { const wrong = shuffle(TENSES.map((_, i) => i).filter(i => i !== t)).slice(0, 3), ex = t === LAST ? 'By next June, they will have been building the bridge for two years.' : enS(t, s, v); // name the tense
-    return t === 4 || (v[0] === 'read' && t !== LAST) ? tenseQ(t, 'pick') : { k: 'm', q: `“${ex}” কোন tense?`, a: [TENSES[t][0]], opts: [t, ...wrong].map(i => TENSES[i][0]), why: whyT(t) }; }
-  if (t === LAST) return tenseQ(t, 'name');
+  if (kind === 'name' || kind === 'bn') {   // name the tense, from English or from the end of the Bangla verb
+    if (kind === 'name' && v[0] === 'read') return tenseQ(t, kind);
+    const bn = kind === 'bn', wrong = shuffle(TENSES.map((_, i) => i).filter(i => i !== t && !(bn && NEAR[t].includes(i)))).slice(0, 3);
+    return { k: 'm', q: bn ? `“${bnS(t, s, v)}” ক্রিয়ার শেষ দেখে বলো কোন tense?` : `“${enS(t, s, v)}” কোন tense?`, a: [TENSES[t][0]], opts: [t, ...wrong].map(i => TENSES[i][0]), why: bn ? `শেষে “${BN_END[t][0]}” = ${TENSES[t][0]}। ${BN_END[t][2]}` : whyT(t) }; }
   if (kind === 'pick') { const time = TIME[t][0], alt = i => { const [a, m] = AUX[i](s, v); return [s[0], ...a, ...(t === 2 ? ['just'] : []), m, v[5], time].filter(Boolean).join(' ') + '.'; }, right = alt(t);
-    const wrong = [...new Set(shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(i => i !== t && !NEAR[t].includes(i))).map(alt))].filter(x => x !== right).slice(0, 3);
+    const wrong = [...new Set(shuffle(TENSES.map((_, i) => i).filter(i => i !== t && !NEAR[t].includes(i))).map(alt))].filter(x => x !== right).slice(0, 3);
     return { k: 'm', q: `“${bnS(t, s, v)}” এর English কোনটি?`, a: [right], opts: [right, ...wrong], why: whyT(t) }; }
   const [aux, main] = AUX[t](s, v);
   if (kind === 'gap') { const j = t === 2 ? ['just'] : [], full = [...aux, ...j, main].join(' '), a = [full];
@@ -157,12 +157,12 @@ function tenseQ(t, kind) {
     return { k: 'g', q: `${s[0]} ___ (${t === 2 ? 'just, ' : ''}${v[0]}) ${v[5]}${TIME[t][0] ? ' ' + TIME[t][0] : ''}. (${bnS(t, s, v)})`, a: [...new Set(a)], why: whyT(t) }; }
   // negative or question
   const plus = enS(t, s, v, false), simple = !aux.length, helper = simple ? (t === 4 ? 'did' : s[3] ? 'does' : 'do') : aux[0], rest = simple ? [v[0]] : [...aux.slice(1), main], cap = x => x[0].toUpperCase() + x.slice(1);
-  if (v[0] === 'read' && simple) return tenseQ(t, 'pick');
+  if (v[0] === 'read' && simple) return tenseQ(t, kind);
   return kind === 'neg' ? { k: 'b', q: `Negative করো: ${plus}`, a: [[s[0], helper, 'not', ...rest, v[5]].join(' ')], why: `না বলতে: ${TENSES[t][3]}` }
     : { k: 'b', q: `প্রশ্ন বানাও: ${plus}`, a: [[cap(helper), s[0] === 'I' || s[3] ? s[0] : s[0].toLowerCase(), ...rest, v[5]].join(' ') + '?'], why: `প্রশ্ন: ${TENSES[t][4]}` };
 }
 const DRILL_N = 30;
-function tenseDrill() { const kinds = ['pick', 'gap', 'neg', 'ask', 'name']; return shuffle(Array.from({ length: DRILL_N }, (_, i) => tenseQ(i % 12, kinds[(i + (i / 12 | 0) * 2) % 5]))); }
+function tenseDrill() { const kinds = ['pick', 'gap', 'neg', 'bn', 'ask', 'name']; return shuffle(Array.from({ length: DRILL_N }, (_, i) => tenseQ(i % 12, kinds[(i + (i / 12 | 0)) % 6]))); }
 
 // passive forms: name, helper before V3 for one thing, helper in the active, Bangla ending
 const PV = [[0, ['is'], 'হয়'], [1, ['is', 'being'], 'হচ্ছে'], [2, ['has', 'been'], 'হয়েছে'], [4, ['was'], 'হয়েছিল'], [5, ['was', 'being'], 'হচ্ছিল'], [8, ['will', 'be'], 'হবে'], [6, ['had', 'been'], ''], ['should', ['should', 'be'], 'উচিত'], ['can', ['can', 'be'], 'যায়'], ['must', ['must', 'be'], '']];
@@ -179,9 +179,7 @@ function voiceQ(n, kind) {
 }
 function voiceDrill() { const kinds = ['ap', 'bn', 'pa', 'gap']; return shuffle(Array.from({ length: DRILL_N }, (_, i) => voiceQ(i % 10, kinds[(i + (i / 10 | 0)) % 4]))); }
 const DRILLS = { tense: { name: '12 Tense Drill', make: tenseDrill }, voice: { name: 'Voice Drill', make: voiceDrill } };
-const tenseLesson = () => `<h2 class="bn">১২টা tense, একটা একটা করে</h2><div class="list">${TENSES.map(([n, use, p, m, q, ex, bn, sig], i) => `<details class="fold tn"><summary>${i + 1}. ${n} <span class="mut bn">${use}</span></summary>
-  <table><tr><th>+</th><td>${p}</td></tr><tr><th>−</th><td>${m}</td></tr><tr><th>?</th><td>${q}</td></tr></table><p><b>${ex}</b> <button class="spk" data-say="${esc(ex)}" aria-label="শোনো">🔊</button><br><span class="bn mut">${bn}</span></p><p class="mut">🔑 ${sig}</p></details>`).join('')}</div>
-  <h2 class="bn">যেগুলো গুলিয়ে যায়</h2><div class="list">${PAIRS.map(([a, b, c]) => `<div class="row"><div><b class="bn">${a}</b><div class="rule-en">${b}</div><div class="mut bn">${c}</div></div></div>`).join('')}</div>`;
+const pairsHTML = () => `<details class="fold"><summary class="bn">🔀 যে tense গুলো গুলিয়ে যায়</summary><div class="list" style="margin-top:10px">${PAIRS.map(([a, b, c]) => `<div class="row"><div><b class="bn">${a}</b><div class="rule-en">${b}</div><div class="mut bn">${c}</div></div></div>`).join('')}</div></details>`;
 // everything mixed: 3 from each topic. And the notebook of questions that went wrong before
-const bossSet = () => shuffle(GRAMMAR.flatMap(t => shuffle(t.parts.flatMap(p => p.qs)).slice(0, 3)));
+const bossSet = () => shuffle(GRAMMAR.flatMap(t => shuffle(allQs(t)).slice(0, 3)));
 const weakQs = () => Object.keys(ROOT.r.wk).map(k => BY_ID[k]).filter(Boolean);
