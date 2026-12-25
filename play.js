@@ -4,7 +4,7 @@ const seat = () => { try { return JSON.parse(localStorage.getItem(GAME_AT)) || {
 const sit = x => localStorage.setItem(GAME_AT, JSON.stringify(x));
 const keyText = k => `${k.slice(0, 3)}-${k.slice(3)}`;
 async function gameCall(act, k, body) {      // act '' reads the game
-  const r = await fetch(`game.php?${act ? `do=${act}&` : ''}k=${k || ''}`, { method: act ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,   // a stuck request must not freeze the game
+  const r = await fetch(`${AT}game.php?${act ? `do=${act}&` : ''}k=${k || ''}`, { method: act ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,   // a stuck request must not freeze the game
     headers: { 'X-Token': k && seat().k === k ? seat().t : '', ...(act ? { 'Content-Type': 'text/plain' } : {}) }, body: act ? b64(JSON.stringify(body || {})) : undefined });
   if (!r.ok) throw Object.assign(new Error('game ' + r.status), { code: r.status });
   return r.json();
@@ -76,7 +76,7 @@ const GAME_ERR = e => ({ 404: 'এই key তে কোনো game নেই। 
 function playView(key) {
   const from = /^([vg])(\d{0,2})$/.exec(key || ''), want = from && { c: from[1], d: Math.min(+from[2] || 1, gameDays(from[1])) }; if (from) key = '';   // came from a course page
   key = (key || '').replace(/\D/g, '').slice(0, 6);
-  if (key.length === 6 && location.hash !== `#/play/${key}`) return location.replace(`#/play/${key}`);
+  if (key.length === 6 && hashNow() !== `#/play/${key}`) return location.replace(`#/play/${key}`);
   if (key && seat().k === key) return gameRoom(key);
   if (!DB) { $app.innerHTML = '<a href="#/">← Home</a><h1>🎮 Vocab Game</h1><div class="card bn">Game টা শুধু ielts.wonderkdc.com এ চলে।</div>'; return; }
   const name = ME ? ME.n : seat().n || '';
@@ -89,7 +89,7 @@ function playView(key) {
   const enter = async (form, act, k, body) => {
     const n = el('gn').value.trim(); if (!n) { say('আগে তোমার নাম লেখো।'); return el('gn').focus(); }
     const b = form.querySelector('#gmake') || form.querySelector('button.pri'); b.disabled = true; say('');
-    try { const x = await gameCall(act, k, { n, ...(body && body()) }); sit({ ...x, n }); if (b.isConnected) location.hash = `#/play/${x.k}`; if (location.hash === `#/play/${x.k}` && b.isConnected) gameRoom(x.k); }
+    try { const x = await gameCall(act, k, { n, ...(body && body()) }); sit({ ...x, n }); if (b.isConnected) location.hash = `#/play/${x.k}`; if (hashNow() === `#/play/${x.k}` && b.isConnected) gameRoom(x.k); }
     catch (e) { if (b.isConnected) { b.disabled = false; say(GAME_ERR(e)); } }
   };
   el('gk').oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v.length > 3 ? keyText(v) : v; };
@@ -102,7 +102,7 @@ function playView(key) {
 // ---------- the room ----------
 let ROOM = 0;                                // number of the open room: an older loop stops by itself
 function gameRoom(k) {
-  const run = ++ROOM, el = x => document.getElementById(x), here = () => run === ROOM && location.hash === `#/play/${k}`;
+  const run = ++ROOM, el = x => document.getElementById(x), here = () => run === ROOM && hashNow() === `#/play/${k}`;
   let g = null, phase = '', wait = null, fails = 0, until = 0, busy = false, mine = null;
   $app.innerHTML = '<p class="bn mut">Game খুলছে…</p>';
   const next = ms => { clearTimeout(wait); if (here()) wait = setTimeout(poll, ms); };
@@ -151,7 +151,7 @@ function gameRoom(k) {
     if (g.st !== 'show') { shown = real; document.body.classList.toggle('cheer', won); }   // the crowd jumps
     else setTimeout(() => { if (!here() || phase !== at0) return; $app.querySelectorAll('.gteams strong').forEach((x, t) => { if (real[t] !== shown[t]) { x.textContent = pts(real[t]); x.classList.add('gup'); } }); el('gmine').textContent = pts(real[2]); shown = real; document.body.classList.toggle('cheer', won); }, REVEAL);
     if (g.st === 'lobby') {
-      const short = location.pathname.replace(/[^/]*$/, 'vocab'), link = `${location.origin}${short}/${k}`;
+      const short = `${AT}vocab/play`, link = `${location.origin}${short}/${k}`;
       $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><p class="bn">এই key সবাইকে দাও</p><div class="gbig">${keyText(k)}</div><p><b>${esc(location.host + short)}</b></p><p class="bn">${what()} · ${g.n}টা প্রশ্ন · প্রতিটা ১৫ সেকেন্ড</p></section>
         <div class="btns" style="justify-content:center"><button class="bn" id="gcopy">🔗 Link copy করো</button>${g.host ? '<button class="pri bn" id="gstart">▶ Game শুরু করো</button>' : ''}</div>
         <p class="bn mut" id="gnet" role="alert" style="text-align:center">${g.host ? '' : 'Host শুরু করলেই game চালু হবে।'}</p><h2 class="bn" id="gct"></h2><div class="gps two" id="gps"></div>${leaveHTML}`;

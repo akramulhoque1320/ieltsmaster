@@ -4,7 +4,6 @@ RewriteRule ^\.git - [R=404,L]
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-# short address of the game: /vocab, and /vocab/505272 with the key already filled in
-RewriteRule ^vocab$ index.html [NC,L]
-RewriteRule ^vocab/(\d{3})-?(\d{3})/?$ /vocab#/play/$1$2 [NC,NE,R=302,L]
-RewriteRule ^vocab/ /vocab [NC,R=302,L]
+# address of the game: /vocab/play, and /vocab/play/505272 with the key already filled in. /vocab and /vocab/505272 work too
+RewriteRule ^vocab(/play)?(/\d{3}-?\d{3})?/?$ index.html [NC,L]
+RewriteRule ^vocab/ /vocab/play [NC,R=302,L]

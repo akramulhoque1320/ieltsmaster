@@ -38,7 +38,7 @@ function mergeStates(base, mine, theirs) {
 }
 
 // X-Tag names the version that was read; a save is refused (412) when somebody saved in between
-const at = (id, kind = 'u') => `${DB}?${kind}=${id}`;
+const at = (id, kind = 'u') => `${AT}${DB}?${kind}=${id}`;
 async function fetchRow(id, kind) { const r = await fetch(at(id, kind), { cache: 'no-store' }); if (!r.ok || !r.headers.get('X-Tag')) throw new Error('server ' + r.status); return { row: await r.json(), tag: r.headers.get('X-Tag') }; }
 // base64, so a firewall on the hosting never mistakes somebody's essay for an attack
 const b64 = t => { let o = ''; new TextEncoder().encode(t).forEach(x => o += String.fromCharCode(x)); return btoa(o); };
