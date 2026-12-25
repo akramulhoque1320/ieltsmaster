@@ -185,7 +185,7 @@ input.ans.badin{border-color:var(--bad);background:var(--badb)}
 
 /* ---- home + menu: hero, ring, day trail ---- */
 :root{--teal:#0b7f6c}
-[data-c]{--acc:var(--pri)}[data-c=l]{--acc:var(--teal)}
+[data-c]{--acc:var(--pri)}[data-c=l]{--acc:var(--teal)}[data-c=g]{--acc:#b04a1c}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:10px;padding:28px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
 .hero p{margin:0}.hero h1{font-size:32px;line-height:1.2;margin:4px 0}
 .htxt{flex:1;min-width:0}
@@ -239,3 +239,9 @@ a.tile:hover{transform:translateY(-3px);border-color:var(--acc,var(--pri))}
   .trail{grid-template-columns:repeat(5,1fr);gap:14px 4px}.node .dot{width:52px;height:52px}.node b{width:43px;height:43px;font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---- GRE: example and own sentence ---- */
+.ex{font-size:14px;margin-top:8px;line-height:1.45}.wordcard .ex{max-width:440px;margin-top:12px}.ex b{color:var(--acc)}.fb .ex{font-size:13px}
+.mine{color:var(--ok)}
+.own{max-width:520px;margin:14px auto 0}.own label{font-weight:600;font-size:14px}
+.own div{display:flex;gap:8px;margin-top:6px}.own input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.own p{font-size:13px;margin:6px 0 0;min-height:1.4em}

@@ -3,10 +3,11 @@ const KEY = 'vocab20-state';
 const fresh = () => ({ known: {}, weak: {}, gp: {}, dn: {}, ppd: 4 });
 const ROOT = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); // vocab progress sits at the top level
 ROOT.l = Object.assign(fresh(), ROOT.l);                                           // listening progress
+ROOT.g = Object.assign(fresh(), { sent: {} }, ROOT.g);                              // GRE progress and the user's own sentences
 const save = () => localStorage.setItem(KEY, JSON.stringify(ROOT));
-const COURSES = { v: { name: 'Vocab', words: VOCAB, st: ROOT }, l: { name: 'Listening', words: LISTEN, st: ROOT.l } };
-let S = ROOT, WORDS = VOCAB, H = '#/v', LIS = false; // current course: progress, words, link prefix, is it listening
-function useCourse(c) { S = COURSES[c].st; WORDS = COURSES[c].words; H = `#/${c}`; LIS = c === 'l'; setPlan(); }
+const COURSES = { v: { name: 'Vocab', words: VOCAB, st: ROOT }, l: { name: 'Listening', words: LISTEN, st: ROOT.l }, g: { name: 'Vocab', words: GRE, st: ROOT.g } };
+let S = ROOT, WORDS = VOCAB, H = '#/v', LIS = false, GR = false; // current course: progress, words, link prefix, is it listening / GRE
+function useCourse(c) { S = COURSES[c].st; WORDS = COURSES[c].words; H = `#/${c}`; LIS = c === 'l'; GR = c === 'g'; setPlan(); }
 const setKnown = (id, v) => { if (v) { S.known[id] = 1; delete S.weak[id]; } else delete S.known[id]; save(); };
 const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
 
@@ -59,14 +60,18 @@ function getSet(key) {
 }
 
 const altLine = w => w.alt && w.alt.length ? `<span class="mut">এভাবেও ঠিক: ${w.alt.map(esc).join(', ')}</span>` : '';
-const synLine = w => w.syn.map(x => `<span class="sy">${esc(x)}<small class="sb"> : ${esc(synBn(x))}</small></span>`).join('<span class="eq"> = </span>');
+// GRE words also have an English meaning and an example sentence
+const inText = w => { const k = w.word.replace(/[ey]$/, '').slice(0, Math.max(4, w.word.length - 3)), i = w.ex.toLowerCase().indexOf(k); return i < 0 ? null : [w.ex.slice(0, i), w.ex.slice(i).match(new RegExp(`^.{${k.length}}[a-z-]*`))[0]]; };
+const exLine = w => { if (!w.ex) return ''; const t = inText(w), mine = ROOT.g.sent[w.id];
+  return `<div class="ex"><span class="mut">${esc(w.en)}</span><br>${t ? `${esc(t[0])}<b>${esc(t[1])}</b>${esc(w.ex.slice(t[0].length + t[1].length))}` : esc(w.ex)}${mine ? `<br><span class="mine">✍️ ${esc(mine)}</span>` : ''}</div>`; };
+const synLine = w => w.syn.map(x => `<span class="sy">${esc(x)}${w.ex ? '' : `<small class="sb"> : ${esc(synBn(x))}</small>`}</span>`).join('<span class="eq"> = </span>');
 function rowHTML(w) {
   return `<div class="row ${S.known[w.id] ? 'known' : ''}" data-id="${w.id}">
     <input type="checkbox" ${S.known[w.id] ? 'checked' : ''} title="Mark as learned">
     <span class="sl">${w.id + 1}.</span>
     <div><div class="w">${esc(w.word)}</div>
       ${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}
-      <div class="bn">${esc(w.bn)}</div>${altLine(w)}</div>
+      <div class="bn">${esc(w.bn)}</div>${altLine(w)}${exLine(w)}</div>
     <button class="spk" onclick="speak(${esc(JSON.stringify(w.word))})">🔊</button>
   </div>`;
 }
@@ -116,7 +121,7 @@ function home() {
   }
   const steps = REVISION[t.d] ? '' : `<div class="path">${t.parts.map((pw, n) => `<i class="${passed(pw) ? 'ok' : n === t.at ? 'on' : ''}">${passed(pw) ? '✓' : n + 1}</i>`).join('')}<i class="${t.all ? 'ok' : t.at === t.parts.length ? 'on' : ''}">🏁</i></div>`;
   $app.innerHTML = `
-    <a href="#/ielts">← IELTS</a>
+    ${GR ? '<a href="#/">← Home</a>' : '<a href="#/ielts">← IELTS</a>'}
     <section class="hero">
       <div class="htxt">
         <p class="bn mut">${t.all ? 'সব দিন শেষ! আবার ঝালিয়ে নাও' : t.at === 0 && t.d === 1 ? 'এখান থেকে শুরু করো' : 'এখন তোমার কাজ'}</p>
@@ -142,6 +147,11 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
         <br>🐢 <b>Section A (১৫টা):</b> একটু ধীরে বলবে
         <br>🎧 <b>Section B (১৫টা):</b> একই word, স্বাভাবিক speed এ
         <br>একটা অক্ষর ভুল হলেও ভুল, আসল IELTS এর মতো। বড়/ছোট হাতের অক্ষরে সমস্যা নেই।</li>
+` : GR ? `      <li><b>Part 1 (১৫টা word):</b> card এ synonym, বাংলা অর্থ, English meaning আর উদাহরণ sentence দেখো। তারপর word টা দিয়ে নিজে একটা sentence বানাও।</li>
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক।
+        <br>✅ <b>Synonym (১০টা):</b> word দেখে synonym এ টিক দাও
+        <br>🇧🇩 <b>বাংলা (১০টা):</b> বাংলা অর্থ দেখে word এ টিক দাও
+        <br>✏️ <b>Sentence (১০টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
 ` : `      <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
       <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, ${PART_MIN} মিনিট):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
         <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
@@ -215,17 +225,24 @@ function partView(d, n, showAll) {
       <p class="mut qhead"><span>Word ${i + 1}/${ws.length} · #${w.id + 1}</span><button id="all" style="padding:4px 10px;font-size:13px">📋 সব একসাথে</button></p>
       <div class="bar"><i style="width:${pct(i + 1, ws.length)}%"></i></div>
       <div class="card wordcard" id="wc">
-        <div class="wsl">#${w.id + 1}${LIS ? ` · ${esc(w.letter)}` : ''}</div>
+        <div class="wsl">#${w.id + 1}${LIS || GR ? ` · ${esc(w.letter)}` : ''}</div>
         <div class="big">${esc(w.word)}</div>
-        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}<small> : ${esc(synBn(x))}</small></span>`).join('')}</div>` : ''}
-        <div class="wbn bn">${esc(w.bn)}</div>${altLine(w)}
+        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}${GR ? '' : `<small> : ${esc(synBn(x))}</small>`}</span>`).join('')}</div>` : ''}
+        <div class="wbn bn">${esc(w.bn)}</div>${altLine(w)}${exLine(w)}
         <p class="mut" style="font-size:12px;margin:14px 0 0">কার্ডে tap করলে পরের word</p>
       </div>
       <div class="btns navbtns">
         <button id="prev" ${i === 0 ? 'disabled' : ''}>← আগের</button>
         <button id="spk">🔊</button>
         <button class="pri" id="next">${i === ws.length - 1 ? 'শেষ ✓' : 'পরের →'}</button>
-      </div>`;
+      </div>${GR ? `<form class="own bn" id="own"><label for="mine">✍️ “${esc(w.word)}” দিয়ে নিজে একটা sentence বানাও</label>
+        <div><input id="mine" type="text" autocomplete="off" maxlength="200" value="${esc(ROOT.g.sent[w.id] || '')}" placeholder="English এ লেখো"><button>Save</button></div><p class="mut" id="ownmsg" aria-live="polite"></p></form>` : ''}`;
+    if (GR) document.getElementById('own').onsubmit = e => {
+      e.preventDefault(); const t = document.getElementById('mine').value.trim(), msg = document.getElementById('ownmsg');
+      if (t && !inText({ word: w.word, ex: t })) { msg.textContent = `Sentence এ “${w.word}” word টা নেই। ওটা দিয়ে লেখো।`; return; }
+      if (t) ROOT.g.sent[w.id] = t; else delete ROOT.g.sent[w.id]; save();
+      msg.textContent = t ? '✓ Save হয়েছে। উপরের উদাহরণের সাথে মিলিয়ে দেখো।' : 'মুছে ফেলা হয়েছে।';
+    };
     if (LIS) speak(w.word, .85);
     const next = () => { i++; try { speechSynthesis.cancel(); } catch (e) {} draw(); };
     const prev = () => { if (i > 0) { i--; draw(); } };
@@ -238,7 +255,7 @@ function partView(d, n, showAll) {
     let x0 = null;
     wc.ontouchstart = e => { x0 = e.touches[0].clientX; };
     wc.ontouchend = e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { e.preventDefault(); dx < 0 ? next() : prev(); } };
-    document.onkeydown = e => { if (!document.getElementById('wc')) return; if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); };
+    document.onkeydown = e => { if (!document.getElementById('wc') || e.target.closest('input,button')) return; if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); };
   };
   draw();
 }
@@ -251,7 +268,7 @@ function allView(letter = '', q = '') {
     <div class="list" id="list"></div>`;
   const render = () => {
     const s = document.getElementById('q').value.trim().toLowerCase();
-    const ws = WORDS.filter(w => (!letter || w.letter === letter) && (!s || [w.word, ...w.syn, w.bn].join(' ').toLowerCase().includes(s)));
+    const ws = WORDS.filter(w => (!letter || w.letter === letter) && (!s || [w.word, ...w.syn, w.bn, w.en || ''].join(' ').toLowerCase().includes(s)));
     const list = document.getElementById('list');
     list.innerHTML = ws.length ? ws.map(rowHTML).join('') : '<p class="mut">No match.</p>';
     bindRows(list);
@@ -288,7 +305,7 @@ function flashView(key) {
       <p class="mut">Card ${i + 1}/${cards.length} · #${w.id + 1} <button id="shuf" style="padding:3px 9px;font-size:12px">🔀 Shuffle</button></p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
       <div class="card flash" id="fc">
         <div class="big">${esc(w.word)}</div>
-        ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}<div class="bn">${esc(w.bn)}</div></div>` : '<p class="mut">Tap the card to see the answer</p>'}
+        ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}<div class="bn">${esc(w.bn)}</div>${exLine(w)}</div>` : '<p class="mut">Tap the card to see the answer</p>'}
       </div>
       <div class="btns" style="justify-content:center">
         <button onclick="speak(${esc(JSON.stringify(w.word))})">🔊</button>
@@ -314,6 +331,10 @@ const spellOk = (text, w) => !!norm(text) && [w.word, ...w.alt].some(x => norm(x
 function makeQuestion(w, kind) {
   if (kind === 'slow' || kind === 'audio') return { tag: kind === 'slow' ? '🐢 ধীরে শুনে লেখো' : '🎧 শুনে লেখো', listen: true, rate: kind === 'slow' ? .75 : 1, sub: w.same ? `অর্থ: ${esc(w.bn)}` : '' };
   if (kind === 'twist') return twistQuestion(w);
+  if (kind === 'fill') {
+    const t = inText(w);
+    return { tag: '✏️ Sentence পূরণ করো', prompt: `${t[0].replace(/\b(a)n? $/i, '$1(n) ')}_____${w.ex.slice(t[0].length + t[1].length)}`, sub: `Meaning: ${esc(w.en)}`, answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]) };
+  }
   if (kind === 'bn')
     return { tag: '🇧🇩 বাংলা → English', prompt: w.bn, sub: 'এই বাংলা অর্থের English word কোনটি?', answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]), bn: true };
   const answer = w.syn[Math.random() * w.syn.length | 0];
@@ -322,9 +343,16 @@ function makeQuestion(w, kind) {
 // ---- confusing but wrong options ----
 // words of a group reduced to rough stems, and its Bangla words; groups that share either may mean the same, so never mix them
 const bnTok = w => w.bn.split(/[\s,;\/()।-]+/).filter(x => x.length > 1);
-const bnCount = {}; VOCAB.forEach(w => new Set(bnTok(w)).forEach(t => bnCount[t] = (bnCount[t] || 0) + 1));
 const enTok = w => [w.word, ...w.syn].flatMap(x => norm(x).split(' ')).filter(x => x.length > 3).map(x => x.slice(0, 5));
-const meaning = VOCAB.map(w => new Set([...[w.word, ...w.syn].map(norm), ...enTok(w), ...bnTok(w).filter(t => bnCount[t] <= 30), ...w.bn.split(/[,;\/]/).map(x => x.trim())]));
+const enMean = w => w.en ? norm(w.en).split(' ').filter(x => x.length > 4).map(x => '=' + x.slice(0, 5)) : [];
+const banks = new Map();               // course words -> set of meaning marks for each word
+function meanings() {
+  if (banks.has(WORDS)) return banks.get(WORDS);
+  const n = {}, rare = w => [...bnTok(w), ...enMean(w)];
+  WORDS.forEach(w => new Set(rare(w)).forEach(t => n[t] = (n[t] || 0) + 1));
+  const m = WORDS.map(w => new Set([...[w.word, ...w.syn].map(norm), ...enTok(w), ...rare(w).filter(t => n[t] <= 30), ...w.bn.split(/[,;\/]/).map(x => x.trim())]));
+  banks.set(WORDS, m); return m;
+}
 const looks = {};                      // cache: normalised text, letter pairs, word count
 const look = t => looks[t] || (looks[t] = (x => { const p = ` ${x} `, set = new Set(); for (let i = 0; i < p.length - 1; i++) set.add(p.slice(i, i + 2)); return { x, set, n: x.split(' ').length, end: x.slice(-3) }; })(norm(t)));
 // how alike two options look: letters, word count, length, beginning and ending
@@ -334,13 +362,19 @@ function alike(a, b) {
   return 2 * common / (p.set.size + q.set.size) + (p.n === q.n ? .35 : 0) + (p.end === q.end ? .25 : 0)
     + (p.x[0] === q.x[0] ? .15 : 0) - Math.min(.4, Math.abs(p.x.length - q.x.length) * .04);
 }
+// every text that stands in one synonym list with a word of this group: too close in meaning to be a wrong option
+function related(w) {
+  const own = new Set([w.word, ...w.syn].map(norm)), near = new Set(own);
+  for (const o of WORDS) { const g = [o.word, ...o.syn].map(norm); if (g.some(x => own.has(x))) g.forEach(x => near.add(x)); }
+  return near;
+}
 // n wrong options that look like the texts in `like` (cycled); picked from the closest few so they change every time
 function others(w, n, pickFn, like) {
-  const own = meaning[w.id], out = [];
-  const cand = [...new Set(VOCAB.filter(o => { for (const t of meaning[o.id]) if (own.has(t)) return false; return true; }).flatMap(pickFn))];
+  const meaning = meanings(), own = meaning[w.id], near = related(w), out = [];
+  const cand = [...new Set(WORDS.filter(o => { for (const t of meaning[o.id]) if (own.has(t)) return false; return true; }).flatMap(pickFn))].filter(c => !near.has(norm(c)));
   for (let k = 0; k < n; k++) {
     const t = like[k % like.length];
-    const top = cand.filter(c => !out.includes(c)).map(c => [alike(c, t), c]).sort((a, b) => b[0] - a[0]).slice(0, 6);
+    const top = cand.filter(c => !out.some(o => norm(o) === norm(c))).map(c => [alike(c, t), c]).sort((a, b) => b[0] - a[0]).slice(0, 6);
     out.push(top[Math.random() * top.length | 0][1]);
   }
   return out;
@@ -373,14 +407,20 @@ function quizView(key) {
   const max = set.part || (set.day && !REVISION[set.day]) ? set.words.length : key === 'all' ? 50 : REVISION[set.day] ? 40 : 30;
   let qs, plan, sections = null;
   if (set.part) {
+    if (GR) { // three sections of 10, every word comes twice, never in the same section
+      const W = shuffle(set.words), pick = n => shuffle(W.filter((_, i) => i % 3 !== n)), A = pick(0), B = pick(1), C = pick(2);
+      qs = [...A, ...B, ...C]; plan = [...A.map(() => 'syn'), ...B.map(() => 'bn'), ...C.map(() => 'fill')];
+      sections = [[0, A.length, 'Synonym · টিক'], [A.length, A.length + B.length, 'বাংলা · টিক'], [A.length + B.length, qs.length, 'Sentence · টিক']];
+    } else {
     // every word once in each section. Vocab: word -> synonym, then twisted. Listening: slow audio, then normal speed
     const A = shuffle(set.words), B = shuffle(set.words);
     qs = [...A, ...B];
     plan = [...A.map(() => LIS ? 'slow' : 'syn'), ...B.map(() => LIS ? 'audio' : 'twist')];
     sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, qs.length, 'Section B · ঘুরিয়ে-পেঁচিয়ে']];
+    }
   } else {
     qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
-    plan = shuffle(qs.map((_, i) => LIS ? 'audio' : ['syn', 'bn', 'twist'][i % 3]));
+    plan = shuffle(qs.map((_, i) => LIS ? 'audio' : ['syn', 'bn', GR ? 'fill' : 'twist'][i % 3]));
   }
   let i = 0, score = 0, ended = false;
   const wrongs = [];
@@ -412,7 +452,7 @@ function quizView(key) {
       logAnswer();
       if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
-        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p></div>
+        <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p>${exLine(w)}</div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
       const nx = document.getElementById('nx'); nx.onclick = () => { i++; draw(); }; nx.focus();
     };
@@ -462,11 +502,11 @@ function quizView(key) {
 // ---------- main menu ----------
 function courseInfo(c) {
   useCourse(c); const n = Object.keys(S.known).length;
-  return { c, icon: LIS ? '🎧' : '📚', name: COURSES[c].name, n, total: WORDS.length, p: pct(n, WORDS.length), task: nextTask(), done: daysDone(), days: TOTAL_DAYS };
+  return { c, icon: LIS ? '🎧' : GR ? '📘' : '📚', name: GR ? 'GRE' : COURSES[c].name, n, total: WORDS.length, p: pct(n, WORDS.length), task: nextTask(), done: daysDone(), days: TOTAL_DAYS };
 }
 const soonCard = (icon, name) => `<div class="tile soon"><span class="ti">${icon}</span><div><b>${name}</b><small class="bn">শীঘ্রই আসছে</small></div></div>`;
 function menuView() {
-  const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), x = last === 'l' ? b : a;
+  const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), g = courseInfo('g'), x = { v: a, l: b, g }[last];
   const h = new Date().getHours(), hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : h < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
   $app.innerHTML = `
     <section class="hero" data-c="${x.c}">
@@ -481,7 +521,7 @@ function menuView() {
     <h2 class="bn">কোনটা practice করবে?</h2>
     <div class="tiles">
       <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab ${a.p}% · Listening ${b.p}%</small></div><span class="ar">→</span></a>
-      ${soonCard('📘', 'GRE')}</div>`;
+      <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>`;
   countUp();
 }
 function ieltsView() {
@@ -493,7 +533,7 @@ function ieltsView() {
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
   document.body.classList.toggle('menu', !c); document.body.dataset.c = c;
-  document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : '📚'} IELTS ${COURSES[c].name}` : '🎓 IELTS & GRE';
+  document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : GR ? '📘' : '📚'} ${GR ? 'GRE' : 'IELTS'} ${COURSES[c].name}` : '🎓 IELTS & GRE';
   document.querySelectorAll('[data-v]').forEach(a => { a.href = a.dataset.v ? `#/${c}/${a.dataset.v}` : `#/${c}`; a.classList.toggle('on', a.dataset.v.split('/')[0] === (view || '')); });
 }
 
@@ -503,7 +543,7 @@ function route() {
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
-  if (c !== 'v' && c !== 'l') { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
+  if (!COURSES[c]) { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
   useCourse(c); setNav(c, view); if (ROOT.last !== c) { ROOT.last = c; save(); }
   if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `${H}/part/${arg}/${arg2}`) : dayView(+arg);
   if (view === 'part' && +arg >= 1 && +arg <= TOTAL_DAYS) return partView(+arg, +arg2 || 1);
