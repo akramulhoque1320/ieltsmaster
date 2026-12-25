@@ -245,3 +245,7 @@ a.tile:hover{transform:translateY(-3px);border-color:var(--acc,var(--pri))}
 .own{max-width:520px;margin:14px auto 0}.own label{font-weight:600;font-size:14px}
 .own div{display:flex;gap:8px;margin-top:6px}.own input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .own p{font-size:13px;margin:6px 0 0;min-height:1.4em}
+/* ---- listening: 50-mark test between parts ---- */
+.path i.sq{border-radius:9px;font-size:12px}.pcard.pair{border-style:dashed;border-color:var(--acc)}.pcard.pair.lock{border-color:var(--line)}
+@media (max-width:640px){.path{flex-wrap:wrap;row-gap:8px}}
+@media (max-width:640px){.path:has(.sq){flex-wrap:nowrap}.path:has(.sq) i{width:25px;height:25px;font-size:11px;flex:none}.path:has(.sq) i+i{margin-left:4px}.path:has(.sq) i+i::before{display:none}}
