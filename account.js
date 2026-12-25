@@ -1,7 +1,8 @@
-// ---------- login with name + username + secret PIN, same progress on every device ----------
+// ---------- login with name + username, same progress on every device ----------
 // API is api.php on our own hosting. GitHub Pages cannot run it, so there (and on this computer) the site works without login.
-// Each person is one record, { d: progress as text, t: time }, at an address made from username + name + PIN.
-// The address cannot be listed or worked out without the PIN, so nobody can open the record of somebody else.
+// Each person is one record, { d: progress as text, t: time }, at an address made from username + a random code.
+// The code is made here at the first login, stays on the device and is shown in the portal; another device asks for it once.
+// The address cannot be listed or worked out without the code, so nobody can open the record of somebody else.
 // taken/<hash of username> only says that a username is in use
 const DB = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? window.TEST_API || '' : 'api.php';
 const WHO = 'vocab20-user', GUEST = 'vocab20-state';
@@ -71,17 +72,21 @@ function sync() {
 }
 const syncSoon = () => { if (ME && !soon) soon = setTimeout(() => { soon = null; sync(); }, 2500); };
 
-async function login(name, user, pin, take) {
-  const u = cleanUser(user), id = await secretId(u, name, pin), me = { u, n: name.trim().replace(/\s+/g, ' '), id };
-  const { row, tag } = await fetchRow(id);
-  if (!row) {                          // no such portal: a new person, or something was typed wrong
-    const uid = await sha(u), used = await fetchRow(uid, 'taken');
-    const no = 'এই username আগে থেকেই আছে, কিন্তু নাম বা PIN মিলছে না। তোমার হলে ঠিক করে লেখো, নাহলে অন্য username নাও।';
-    if (used.row) return no;
-    const p = await putRow(id, { d: '{}', t: Date.now() }, tag); if (!p.ok) throw new Error('server ' + p.status);
-    const c = await putRow(uid, true, used.tag, 'taken');
-    if (c.status === 412) return no; if (!c.ok) throw new Error('server ' + c.status);
+const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+// '' = in, 'code' = this username exists, its code is needed, 'wrong' = that code does not fit
+async function login(name, user, code, take) {
+  const u = cleanUser(user), n = name.trim().replace(/\s+/g, ' '), uid = await sha(u); let id;
+  if (code) {
+    id = await secretId(u, '', code);
+    if (!(await fetchRow(id)).row) { id = await secretId(u, name, code); if (!(await fetchRow(id)).row) return 'wrong'; }   // second try: portals from before had name + own PIN
+  } else {
+    const used = await fetchRow(uid, 'taken'); if (used.row) return 'code';
+    code = newCode(); id = await secretId(u, '', code);
+    const c = await putRow(uid, { u, n, c: code }, used.tag, 'taken'); if (c.status === 412) return 'code'; if (!c.ok) throw new Error('server ' + c.status);
+    const p = await putRow(id, { d: '{}', t: Date.now() }, 'none'); if (!p.ok) throw new Error('server ' + p.status);
   }
+  const me = { u, n, id, c: code };
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear it
   const guest = localStorage.getItem(GUEST);
   localStorage.setItem(WHO, JSON.stringify(me)); ME = me;
   if (take && guest) {                 // progress made here before the login moves into this account
@@ -92,32 +97,38 @@ async function login(name, user, pin, take) {
   load(); await sync(); return '';
 }
 async function logout() {
+  if (!confirm(`Logout করবে?${ME.c ? ` আবার ঢুকতে এই code লাগবে: ${ME.c}` : ''}`)) return;
   await sync();
   if (!syncState.startsWith('✓') && !confirm('কিছু progress এখনো online এ save হয়নি। এই device এ থেকে যাবে, পরে login করলে save হবে। Logout করবে?')) return;
   localStorage.removeItem(WHO); ME = null; load(); location.hash = '#/'; route();
 }
 const hasGuest = () => { const g = readKey(GUEST); return !!g && Object.keys(flat({ ...g, log: 0, last: 0, ppd: 0 })).some(p => /\n/.test(p) && !/ppd$/.test(p)); };
 function loginView() {
-  $app.innerHTML = `<div class="login card"><div style="font-size:40px">🎓</div><h1 class="bn">তোমার portal এ ঢোকো</h1>
-    <p class="mut bn">প্রথমবার হলে নতুন portal খুলে যাবে। অন্য ফোন বা কম্পিউটারে একই নাম, username ও PIN দিলে একই progress পাবে।</p>
-    <form id="lf"><label class="bn">নাম<input id="ln" type="text" autocomplete="name" maxlength="40" required></label>
-      <label class="bn">Username<input id="lu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required placeholder="যেমন: rahim71"></label>
-      <label class="bn">গোপন PIN<input id="lp" type="password" autocomplete="current-password" maxlength="40" required placeholder="কমপক্ষে ৬টা সংখ্যা বা অক্ষর"></label>
-      ${hasGuest() ? '<label class="chk bn"><input type="checkbox" id="lt" checked> এই device এ আগে যা পড়া হয়েছে তা আমার, সেটাও নাও</label>' : ''}
-      <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form>
-    <p class="mut bn" style="font-size:13px">🔒 PIN ছাড়া কেউ তোমার portal দেখতে পারবে না। PIN লিখে রাখো, ভুলে গেলে ফেরত আনা যায় না।</p></div>`;
+  $app.innerHTML = `<div class="login card"><h1 class="bn">তোমার portal এ ঢোকো</h1>
+    <form id="lf"><input id="ln" type="text" aria-label="নাম" placeholder="নাম" autocomplete="name" maxlength="40" required>
+      <input id="lu" type="text" aria-label="Username" placeholder="Username, যেমন rahim71" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
+      <div id="lc" hidden><input id="lp" type="text" aria-label="Code" placeholder="তোমার code" autocomplete="off" autocapitalize="none" maxlength="40"></div>
+      ${hasGuest() ? '<label class="chk bn"><input type="checkbox" id="lt" checked> এই device এর আগের পড়া আমার</label>' : ''}
+      <button class="pri bn" id="lb">ঢোকো →</button><p id="lm" class="bn" role="alert"></p></form></div>`;
   const el = x => document.getElementById(x);
+  el('lu').oninput = () => { el('lc').hidden = true; el('lp').value = ''; el('lm').textContent = ''; };
   el('lf').onsubmit = async e => {
-    e.preventDefault(); const n = el('ln').value, u = el('lu').value, msg = t => { el('lm').textContent = t; };
+    e.preventDefault(); const n = el('ln').value, u = el('lu').value, code = el('lp').value.trim(), msg = t => { if (el('lm')) el('lm').textContent = t; };
     if (!cleanName(n)) return msg('নাম লেখো।');
     if (!/^[a-z0-9_.-]{4,24}$/.test(cleanUser(u))) return msg('Username এ কমপক্ষে ৪টা English অক্ষর বা সংখ্যা দাও, ফাঁকা জায়গা ছাড়া।');
-    if (el('lp').value.length < 6) return msg('PIN এ কমপক্ষে ৬টা সংখ্যা বা অক্ষর দাও।');
+    if (!el('lc').hidden && !code) return msg('Code টা লেখো।');
     el('lb').disabled = true; msg('একটু অপেক্ষা করো…');
-    try { const bad = await login(n, u, el('lp').value, el('lt') && el('lt').checked); if (!bad) return route(); msg(bad); } catch (x) { msg('Server এ যাওয়া যাচ্ছে না। Internet দেখে আবার চেষ্টা করো।'); }
+    try {
+      const r = await login(n, u, code, el('lt') && el('lt').checked);
+      if (!r) return route();
+      el('lc').hidden = false; el('lp').focus();
+      msg(r === 'code' ? 'এই username এ portal আছে। তোমার হলে code দাও (আগের device এর Home এ আছে)। নাহলে অন্য username নাও।' : 'Code মিলছে না।');
+    } catch (x) { msg(/429/.test(x.message) ? 'অনেকবার চেষ্টা হয়েছে। কাল আবার চেষ্টা করো।' : 'Server এ যাওয়া যাচ্ছে না। Internet দেখে আবার চেষ্টা করো।'); }
     if (el('lb')) el('lb').disabled = false;
   };
 }
-const accountLine = () => ME ? `<p class="bn acct">👤 <b>${esc(ME.n)}</b> <span class="mut" id="sync">${esc(syncState)}</span> <button id="out">Logout</button></p>` : '';
+const accountLine = () => ME ? `<p class="bn acct">👤 <b>${esc(ME.n)}</b> <span class="mut" id="sync">${esc(syncState)}</span> <button id="out">Logout</button></p>
+  ${ME.c ? `<details class="bn code"><summary>🔑 অন্য ফোন বা PC তে ঢুকতে</summary>Username <b>${esc(ME.u)}</b> · Code <b>${esc(ME.c)}</b><br><span class="mut">Code কাউকে দিও না।</span></details>` : ''}` : '';
 if (DB) {
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', sync);      // leaving: send; coming back: take

@@ -20,24 +20,34 @@ $tagOf = fn($t) => $t === null ? 'none' : md5($t);
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method !== 'GET' && $method !== 'POST') stop(405, 'method');
 $lock = fopen("$root/lock", 'c');
-if (!$lock || !flock($lock, $method === 'GET' ? LOCK_SH : LOCK_EX)) stop(500, 'lock');
+if (!$lock || !flock($lock, LOCK_EX)) stop(500, 'lock');
 $now = is_file($file) ? file_get_contents($file) : null;
 if ($now === false) stop(500, 'read');
-if ($method === 'GET') { header('X-Tag: ' . $tagOf($now)); echo $now ?? 'null'; exit; }
+// how often one address may do something in a day
+function limit($what, $max) { global $root;
+  $day = "$root/$what-" . gmdate('Y-m-d') . '.json';
+  $n = is_file($day) ? (json_decode(file_get_contents($day), true) ?: []) : [];
+  $ip = md5($_SERVER['REMOTE_ADDR'] ?? '');
+  if (($n[$ip] ?? 0) >= $max) stop(429, 'too many');
+  if (!is_file($day)) foreach (glob("$root/$what-*.json") as $old) @unlink($old);
+  $n[$ip] = ($n[$ip] ?? 0) + 1; file_put_contents($day, json_encode($n));
+}
+if ($method === 'GET') { if ($now === null && $kind === 'u') limit('miss', 200);   // wrong codes: no guessing through all of them
+  header('X-Tag: ' . $tagOf($now)); echo $now ?? 'null'; exit; }
 
 $body = base64_decode(file_get_contents('php://input', false, null, 0, 900000), true);
 if ($body === false || strlen($body) > 600000) stop(413, 'size');
 $row = json_decode($body, true);
-if ($kind === 'taken' ? $row !== true : !(is_array($row) && count($row) === 2 && is_string($row['d'] ?? null) && is_int($row['t'] ?? null) && is_array(json_decode($row['d'], true)))) stop(400, 'bad data');
+if ($kind === 'taken' ? !(is_array($row) && is_string($row['u'] ?? null) && is_string($row['n'] ?? null) && preg_match('/^\d{6}$/D', $row['c'] ?? '') && preg_match('/^[a-z0-9_.-]{4,24}$/D', $row['u']) && hash('sha256', 'vocab20:' . $row['u']) === $id) : !(is_array($row) && count($row) === 2 && is_string($row['d'] ?? null) && is_int($row['t'] ?? null) && is_array(json_decode($row['d'], true)))) stop(400, 'bad data');
 if (($_SERVER['HTTP_X_IF_TAG'] ?? '') !== $tagOf($now)) { header('X-Tag: ' . $tagOf($now)); stop(412, 'changed'); }
 if ($now === null) {                   // new records per address per day are limited, so the disk cannot be filled
-  $day = "$root/new-" . gmdate('Y-m-d') . '.json';
-  $n = is_file($day) ? json_decode(file_get_contents($day), true) : [];
-  $ip = md5($_SERVER['REMOTE_ADDR'] ?? '');
-  if (($n[$ip] ?? 0) >= 400) stop(429, 'too many');
-  $n[$ip] = ($n[$ip] ?? 0) + 1;
-  if (!is_file($day)) foreach (glob("$root/new-*.json") as $old) @unlink($old);
-  file_put_contents($day, json_encode($n));
+  limit('new', 400);
+}
+if ($kind === 'taken') {               // codes.csv is for the owner of the site: open it in the File Manager when somebody lost the code
+  $name = ltrim(mb_substr(preg_replace('/[\x00-\x1f]/', ' ', $row['n']), 0, 40), " =+-@");
+  $csv = fopen("$root/codes.csv", 'a'); if (!$csv) stop(500, 'write');
+  fputcsv($csv, [$row['u'], $name, $row['c'], gmdate('Y-m-d')], ',', '"', ''); fclose($csv);
+  $body = 'true';                      // the public answer never holds the code
 }
 if (file_put_contents("$file.tmp", $body) !== strlen($body) || !rename("$file.tmp", $file)) stop(500, 'write');
 header('X-Tag: ' . $tagOf($body));
