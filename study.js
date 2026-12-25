@@ -36,14 +36,15 @@ const allQs = t => [...new Set([...t.parts.flatMap(p => p.qs), ...t.units.flatMa
 // the way through a topic: its lessons one after the other, then mistakes, drill and the topic test
 function topicSteps(t) {
   // passed when the topic still had three parts: each part counts for a third of the lessons, nothing is lost
-  const old = Math.round(t.units.length * [1, 2, 3].filter(n => best(t.id + n)).length / 3);
+  const olds = t.id === 'tense' ? 12 : t.units.length, old = Math.round(olds * [1, 2, 3].filter(n => best(t.id + n)).length / 3);
   const s = t.units.map((u, i) => ({ id: `${t.id}u${i + 1}`, name: u.name, sub: u.sub || '', unit: i, n: UNIT_N, old: i < old, href: `#/r/${t.id}/u${i + 1}` }));
+  if (t.id === 'tense') s.splice(0, 21, ...[0, 1, 2].flatMap(g => [...s.slice(g * 4, g * 4 + 4), ...s.slice(12 + g * 3, 15 + g * 3)]));   // four tenses, then their questions and negatives
   if (t.id === 'tense') t.parts.slice(0, 3).forEach((p, i) => s.push({ id: t.id + (i + 1), name: `মিশ্র: ${p.name}`, sub: 'কয়েকটা tense একসাথে', n: p.qs.length, href: `#/r/${t.id}/${i + 1}` }));
   s.push({ id: t.id + 4, name: t.parts[3].name, sub: 'সবাই যে ভুল করে', n: t.parts[3].qs.length, href: `#/r/${t.id}/4` });
   if (DRILLS[t.id]) s.push({ id: t.id + 'D', name: DRILLS[t.id].name, sub: 'প্রতিবার নতুন প্রশ্ন', n: DRILL_N, href: `#/r/${t.id}/d` });
   s.push({ id: t.id + 'T', name: '🏁 Topic Test', sub: 'সব মিলিয়ে', n: TOPIC_Q, href: `#/r/${t.id}/t` });
   s.forEach((x, i) => { const two = x.unit !== undefined, a = best(x.id), b = two ? best(x.id + 'B') : a;   // a lesson has two tests
-    x.t1 = !!a || !!x.old; x.t2 = !!b || !!x.old; x.done = x.t1 && x.t2; x.score = x.done ? Math.round(((a || 93) + (b || 93)) / 2) : 0; x.open = x.done || i === 0 || s[i - 1].done; }); return s;
+    x.t1 = !!a || !!x.old; x.t2 = !!b || !!x.old; x.done = x.t1 && x.t2; x.score = x.done ? Math.round(((a || 93) + (b || 93)) / 2) : 0; x.open = x.done || i === 0 || s[i - 1].done || (two && (x.t1 || !!loadRun(x.id))); }); return s;
 }
 const topicDone = t => !!best(t.id + 'T');
 
@@ -144,10 +145,10 @@ function grammarView(id, step, mode) {
     if (s.unit !== undefined) {
       if (mode === 'p') return studyQuiz({ title: s.name, back: s.href, qs: unitQs(t, s.unit, 10), onPass: () => {}, next: () => (s.t1 ? null : { name: 'Test ১', href: `${s.href}/t` }) });
       if (mode === 't' || mode === 'i') { const id = mode === 't' ? s.id : s.id + 'B';
-        return studyQuiz({ title: `${s.name} · ${mode === 't' ? 'বাংলা' : 'IELTS'}`, back: s.href, qs: () => unitTest(t, s.unit, mode === 't' ? 1 : 2, UNIT_N), keep: id, onPass: p => setBest(id, p), next: () => mode === 't' && !topicSteps(t)[s.unit].t2 ? { name: 'Test ২ (IELTS)', href: `${s.href}/i` } : next() }); }
+        return studyQuiz({ title: `${s.name} · ${mode === 't' ? 'বাংলা' : 'IELTS'}`, back: s.href, qs: () => unitTest(t, s.unit, mode === 't' ? 1 : 2, UNIT_N), keep: id, onPass: p => setBest(id, p), next: () => mode === 't' && !topicSteps(t).find(x => x.id === s.id).t2 ? { name: 'Test ২ (IELTS)', href: `${s.href}/i` } : next() }); }
       const after = steps[steps.indexOf(s) + 1], open2 = s.t1 || s.t2, need = partNeed(UNIT_N), run = id => (r => r ? `${r.i}/${UNIT_N} পর্যন্ত হয়েছে, চালিয়ে যাও` : '')(loadRun(id));
       const test = (i, name, sub, id, href, open, done, now) => stepCard({ i, name, sub, href, open, score: done ? best(id) || 93 : 0, now, icon: i ? '🎓' : 'অ', note: done ? 'পাস' : !open ? 'আগে Test ১ পাস করো' : run(id) || `পাস ${need}/${UNIT_N}` });
-      $app.innerHTML = `<a href="${back}" class="bn">← ${t.name}</a><h1 class="bn">${s.unit + 1}. ${esc(s.name)} ${s.done ? '<span class="pill">✓ পাস</span>' : ''}</h1>
+      $app.innerHTML = `<a href="${back}" class="bn">← ${t.name}</a><h1 class="bn">${steps.indexOf(s) + 1}. ${esc(s.name)} ${s.done ? '<span class="pill">✓ পাস</span>' : ''}</h1>
         ${unitLesson(t, s.unit)}
         <h2 class="bn">পড়া শেষ? এবার করো</h2><div class="btns"><a class="btn bn" href="${s.href}/p">✏️ আগে একটু practice (১০টা)</a></div>
         <div class="flow" data-c="r" style="margin-top:0"><div class="lane" style="--n:2">${test(0, 'Test ১: বাংলা', '৫০টা প্রশ্ন', s.id, `${s.href}/t`, true, s.t1, !s.t1)}${test(1, 'Test ২: IELTS', '৫০টা, Listening Reading Writing ধরনে', s.id + 'B', `${s.href}/i`, open2, s.t2, s.t1 && !s.t2)}</div></div>
@@ -156,7 +157,7 @@ function grammarView(id, step, mode) {
       return bindSay();
     }
     // topic test: every lesson gets its share, the rest from anywhere
-    const mix = t.units.map(u => shuffle(u.qs)), each = Math.floor(TOPIC_Q / (mix.length + 1)), chosen = new Set(mix.flatMap(a => a.slice(0, each)));
+    const mix = t.units.filter(u => u.qs.length).map(u => shuffle(u.qs)), each = Math.floor(TOPIC_Q / (mix.length + 1)), chosen = new Set(mix.flatMap(a => a.slice(0, each)));
     for (const q of shuffle(allQs(t))) if (chosen.size < TOPIC_Q) chosen.add(q);
     const qs = step === 'd' ? DRILLS[t.id].make() : step === 't' ? shuffle([...chosen]) : shuffle(t.parts[+step - 1].qs);
     return studyQuiz({ title: t.name, back, qs, onPass, next });

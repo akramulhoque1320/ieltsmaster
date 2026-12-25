@@ -531,6 +531,52 @@ function ieltsTense(t) {
   const s = pickOne(IB), time = pickOne(IT[t]), wrong = shuffle(TENSES.map((_, i) => i).filter(i => i !== t && !NEAR[t].includes(i))).map(i => phrase(i, s)).filter((x, i, a) => a.indexOf(x) === i && x !== phrase(t, s)).slice(0, 3);
   return { en: `${s[0]} [${phrase(t, s)}] ${s[7]} ${time}.`, bn: '', wrong, why: whyT(t) };
 }
+// ---------- after each group of tenses: questions, WH questions, negatives ----------
+const TURN_TIME = TIME.map((x, t) => t === 2 ? ['yet', 'এখনো'] : x);
+const WH = [['What', 'কী'], ['Why', 'কেন'], ['Where', 'কোথায়'], ['How', 'কীভাবে']];
+const capital = x => x[0].toUpperCase() + x.slice(1);
+// helper + the rest of the verb in tense t, and ways people get it wrong. v: V1, he-form, -ing, V2, V3
+function helped(t, s, v) {
+  const [aux, main] = AUX[t](s, v), one = s[3], h = aux.length ? aux[0] : t === 4 ? 'did' : one ? 'does' : 'do', rest = aux.length ? [...aux.slice(1), main] : [v[0]], head = rest.slice(0, -1), be = s[0] === 'I' ? 'am' : one ? 'is' : 'are';
+  const bad = t === 0 ? [[one ? 'do' : 'does', [v[0]]], [h, [v[1] === v[0] ? v[2] : one ? v[1] : v[2]]], [be, [v[0]]]] : t === 4 ? [['did', [v[3]]], [one ? 'does' : 'do', [v[3]]], [one ? 'was' : 'were', [v[0]]]]
+    : t === 8 ? [['will', [v[3]]], ['will', [v[2]]], ['will', ['to', v[0]]]] : [[h, [...head, v[0]]], [t < 4 ? one ? 'does' : 'do' : t < 8 ? 'did' : one ? 'does' : 'do', rest], [h, [...head, main === v[2] ? v[4] : v[2]]]];
+  return { h, rest, bad };
+}
+const mid = s => /^(I|Rahim|Rina)$/.test(s[0]) ? s[0] : s[0][0].toLowerCase() + s[0].slice(1);
+const turnBn = (t, s, v, form, w) => {       // Bangla of the same sentence
+  const p = s[2], verb = bnS(t, s, v).split(` ${v[6]} `)[1].replace('।', ''), time = t === 2 && form !== 'neg' ? form === 'wh' ? '' : 'এর মধ্যে' : TURN_TIME[t][1], out = x => x.replace(/  +/g, ' ');
+  if (form === 'neg') return `${s[1]} ${time} ${v[6]} ${[2, 4, 6].includes(t) ? (p ? v[7] : v[8]) + 'নি' : verb + ' না'}।`;
+  if (form === 'do') return `${s[1]} কি ${time} ${v[6]} ${verb}?`;
+  return out(w[0] === 'What' ? `${s[1]} ${time} কী ${verb}?` : `${s[1]} ${w[1]} ${time} ${v[6]} ${verb}?`);
+};
+// { slot, bad: [slot], tail, bn } : slot + tail is the whole sentence
+function turnParts([form, g], t, s, v, time, w) {
+  const { h, rest, bad } = helped(t, s, v), q = form !== 'neg', what = form === 'wh' && w[0] === 'What';
+  const mk = ([a, r]) => form === 'neg' ? `${a} not ${r.join(' ')}` : `${form === 'wh' ? `${w[0]} ${a}` : capital(a)} ${mid(s)} ${r.join(' ')}`;
+  const wrong = bad.map(mk); if (form === 'wh') wrong[2] = `${w[0]} ${mid(s)} ${h} ${rest.join(' ')}`; if (form === 'neg') wrong[2] = `not ${h} ${rest.join(' ')}`;
+  return { pre: q ? '' : s[0] + ' ', slot: mk([h, rest]), bad: wrong, tail: `${what ? '' : ' ' + v[5]}${time ? ' ' + time : ''}${q ? '?' : '.'}`, h, rest };
+}
+const TURN_WHY = { do: t => `প্রশ্নে সাহায্যকারী verb সবার আগে: ${TENSES[t][4]}`, wh: t => `WH শব্দ + ${TENSES[t][4].replace(/^\S+/, x => x.toLowerCase())}`, neg: t => `না বলতে: ${TENSES[t][3]}` };
+function turnQ(turn, ie, n) {
+  const [form, g] = turn, t = g * 4 + (Math.random() * 4 | 0), w = pickOne(WH), why = TURN_WHY[form](t);
+  if (ie) {
+    const b = pickOne(IB), s = [b[0], '', 0, !b[1]], v = [...b.slice(2, 7), b[7]], x = turnParts(turn, t, s, v, pickOne(IT[t]), w);
+    const slot = form === 'neg' ? `${x.slot}=${x.slot.replace('will not', "won't").replace(/^(\w+) not/, "$1n't")}` : x.slot;
+    return writeIt(ask1({ en: `${x.pre}[${slot}]${x.tail}`, bn: '', wrong: x.bad, why }, ['listen', 'choose', 'fix', 'judge'][n % 4]));
+  }
+  const s = pickOne(form === 'neg' ? DS : DS.slice(1)), v = pickOne(DV.filter(x => x[0] !== 'read')), time = form === 'wh' && t === 2 ? '' : TURN_TIME[t][0], x = turnParts(turn, t, s, v, time, w), full = x.pre + x.slot + x.tail, bn = turnBn(t, s, v, form, w), kind = n % 5;
+  const more = form === 'neg' ? [`${capital(time)} ${mid(s)} ${x.slot} ${v[5]}`, ...(t === 2 ? [`${s[0]} ${x.h} not yet ${x.rest.join(' ')} ${v[5]}`] : [])] : t === 2 ? [full.replace(' yet?', ''), full.replace(' yet?', ' already')] : [];
+  if (form === 'wh' && kind === 4) {         // questions without a helper, and with when / how long
+    const who = ['', 'কে', 0, 1], [a, m] = AUX[t](who, v), y = [0, 4, 8].includes(t) && n % 2 ? [`When ${x.h} ${mid(s)} ${x.rest.join(' ')} ${v[5]}?`, turnBn(t, s, v, 'wh', ['', 'কখন']).replace(` ${TURN_TIME[t][1]}`, '')] : t === 3 ? [`How long ${x.h} ${mid(s)} ${x.rest.join(' ')} ${v[5]}?`, `${s[1]} কতক্ষণ ধরে ${v[6]} ${bnS(3, s, v).split(` ${v[6]} `)[1].replace('।', '?')}`] : [`Who ${[...a, m].join(' ')} ${v[5]}${time ? ' ' + time : ''}?`, turnBn(t, who, v, 'do').replace('কে কি', 'কে').replace(' এর মধ্যে', '')];
+    return { k: 'w', q: `English এ লেখো: “${y[1]}”`, a: [y[0], ...(t === 2 ? [y[0].replace(' yet?', '')] : [])], why: /^Who/.test(y[0]) ? 'Who নিজেই subject, তাই do/does/did লাগে না।' : why };
+  }
+  if (kind === 0 || kind === 4) return { k: 'w', q: `English এ লেখো: “${bn}”`, a: [full, ...more], why };
+  if (kind === 1) { const plus = enS(t, s, v, false), y = turnParts(turn, t, s, v, '', w); return { k: 'w', q: form === 'neg' ? `Negative করো: ${plus}` : form === 'do' ? `প্রশ্ন বানাও: ${plus}` : `“${w[0]}” দিয়ে প্রশ্ন করো: ${plus}`, a: [y.pre + y.slot + y.tail], why }; }
+  if (kind === 2) return { k: 'm', q: `“${bn}” এর English কোনটি?`, a: [full], opts: [full, ...x.bad.map(b => x.pre + b + x.tail)], why };
+  const gap = form === 'neg' ? `${s[0]} ___ ${x.rest.join(' ')}${x.tail}` : `${form === 'wh' ? w[0] + ' ' : ''}___ ${mid(s)} ${x.rest.join(' ')}${x.tail}`;
+  return { k: 'g', q: `${gap} (${bn})`, a: form === 'neg' ? [`${x.h} not`, x.h === 'will' ? "won't" : x.h === 'am' ? "'m not" : `${x.h}n't`] : [form === 'wh' ? x.h : capital(x.h)], why };
+}
+
 function ieltsVoice(k) {
   const s = pickOne(IB), be = s[8] ? 'are' : 'is', was = s[8] ? 'were' : 'was', has = s[8] ? 'have' : 'has', cap = x => x[0].toUpperCase() + x.slice(1), by = s[0][0].toLowerCase() + s[0].slice(1), [t, h] = pickOne([[[0, [be]]], [[4, [was]]], [[1, [be, 'being']], [5, [was, 'being']]], [[2, [has, 'been']], [6, ['had', 'been']]], [[8, ['will', 'be']], ['should', ['should', 'be']], ['can', ['can', 'be']], ['must', ['must', 'be']]], [[0, [be]], [4, [was]], [1, [be, 'being']], [2, [has, 'been']], [8, ['will', 'be']]]][k]);
   const time = typeof t === 'number' && k !== 5 ? pickOne(IT[t]) : '', act = typeof t === 'number' ? phrase(t, s) : `${t} ${s[2]}`, why = `Passive: ${h.join(' ')} + V3। Active: ${act}।`;
@@ -569,7 +615,8 @@ function unitTest(t, k, part, n) {
   const rule = u.rules ? u.rules[0][0] : '', kinds = u.tense !== undefined ? ['bn', 'pick', 'gap', 'neg', 'ask'] : k === 5 ? ['pa'] : ['ap', 'bn', 'gap', 'end'];
   for (let i = 0, tries = 0; out.length < n && tries < 3000; tries++) {
     let q; const more = !ie && tries > 900, set = more ? ['judge', 'fix'] : forms, form = set[(i + (i / Math.max(1, frames.length) | 0)) % set.length];
-    if (u.tense !== undefined) q = ie ? ask1(ieltsTense(u.tense), form) : tenseQ(u.tense, kinds[i % 5]);
+    if (u.turn) q = turnQ(u.turn, ie, i);
+    else if (u.tense !== undefined) q = ie ? ask1(ieltsTense(u.tense), form) : tenseQ(u.tense, kinds[i % 5]);
     else if (t.id === 'voice') q = ie ? ask1(ieltsVoice(k), form) : voiceQ(pickOne(VOICE_OF[k]), kinds[i % kinds.length]);
     else { const x = fromFrame(frames[i % frames.length], rule); q = ask1(x, /^TYPE/.test(x.wrong[0]) ? (ie ? 'en' : 'bn') : form); }
     if (more) q.q = q.q.replace('Writing: ', '');

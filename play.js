@@ -4,7 +4,8 @@ const seat = () => { try { return JSON.parse(localStorage.getItem(GAME_AT)) || {
 const sit = x => localStorage.setItem(GAME_AT, JSON.stringify(x));
 const keyText = k => `${k.slice(0, 3)}-${k.slice(3)}`;
 async function gameCall(act, k, body) {      // act '' reads the game
-  const r = await fetch(`game.php?${act ? `do=${act}&` : ''}k=${k || ''}`, { method: act ? 'POST' : 'GET', cache: 'no-store', headers: { 'X-Token': k && seat().k === k ? seat().t : '', ...(act ? { 'Content-Type': 'text/plain' } : {}) }, body: act ? b64(JSON.stringify(body || {})) : undefined });
+  const r = await fetch(`game.php?${act ? `do=${act}&` : ''}k=${k || ''}`, { method: act ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,   // a stuck request must not freeze the game
+    headers: { 'X-Token': k && seat().k === k ? seat().t : '', ...(act ? { 'Content-Type': 'text/plain' } : {}) }, body: act ? b64(JSON.stringify(body || {})) : undefined });
   if (!r.ok) throw Object.assign(new Error('game ' + r.status), { code: r.status });
   return r.json();
 }
@@ -59,6 +60,7 @@ const GAME_ERR = e => ({ 404: 'এই key তে কোনো game নেই। 
 
 // ---------- first page: give the key, or make a game ----------
 function playView(key) {
+  const from = /^([vg])(\d{0,2})$/.exec(key || ''), want = from && { c: from[1], d: Math.min(+from[2] || 1, gameDays(from[1])) }; if (from) key = '';   // came from a course page
   key = (key || '').replace(/\D/g, '').slice(0, 6);
   if (key.length === 6 && location.hash !== `#/play/${key}`) return location.replace(`#/play/${key}`);
   if (key && seat().k === key) return gameRoom(key);
@@ -68,9 +70,9 @@ function playView(key) {
     ${old.k && !old.done ? `<a class="card row road" href="#/play/${old.k}"><span>↩️</span><div><b class="bn">আগের game এ ফেরো</b><div class="mut">${keyText(old.k)}</div></div><span class="ar">→</span></a>` : ''}
     <label class="bn gname" for="gn">তোমার নাম<input id="gn" type="text" maxlength="24" autocomplete="nickname" value="${esc(name.slice(0, 24))}"></label>
     <div class="gtwo"><form class="card" id="gj"><h2 class="bn">🔑 Key দিয়ে ঢোকো</h2><input class="gkey" id="gk" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000-000" aria-label="Game key" value="${key ? key.length > 3 ? keyText(key) : key : ''}"><button class="pri bn">Join করো →</button></form>
-    <form class="card" id="gm"><h2 class="bn">👑 নতুন game বানাও</h2>${setupHTML()}<button class="pri bn">Key বানাও →</button></form></div>
+    <form class="card" id="gm"><h2 class="bn">👑 নতুন game বানাও</h2>${setupHTML(want)}<button class="pri bn">Key বানাও →</button></form></div>
     <p class="bn" id="ge" role="alert"></p>`;
-  const el = x => document.getElementById(x), chosen = setupWire(), say = t => { el('ge').textContent = t; };
+  const el = x => document.getElementById(x), chosen = setupWire(want), say = t => { el('ge').textContent = t; };
   const enter = async (form, act, k, body) => {
     const n = el('gn').value.trim(); if (!n) { say('আগে তোমার নাম লেখো।'); return el('gn').focus(); }
     const b = form.querySelector('button.pri'); b.disabled = true; say('');

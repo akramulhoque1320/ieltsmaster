@@ -156,6 +156,7 @@ function home() {
       </div>
       ${ring(pct(k, WORDS.length), `<b><span data-n="${k}">${k}</span></b><small class="bn">/ ${WORDS.length} শেখা</small>`)}
     </section>
+    ${LIS ? '' : `<a class="tile gcard" href="#/play/${GR ? 'g' : 'v'}${t.d}"><span class="ti">🎮</span><div><b>Vocab Game</b><small class="bn">এই word গুলো নিয়ে বন্ধুদের সাথে খেলো</small></div><span class="ar">→</span></a>`}
     <div class="facts bn">
       <div><b data-n="${todayN()}">${todayN()}</b>আজকের উত্তর</div>
       <div><b data-n="${streak()}">${streak()}</b>টানা দিন ${streak() ? '🔥' : ''}</div>
@@ -658,7 +659,7 @@ function ieltsView() {
     <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
     <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
   const road = roadNow(), g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
-  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${tileRow('#/x', '🎧', 'Listening Test', 'কথা শুনে উত্তর, পরীক্ষার মতো', '', pct(LTESTS.filter(t => best(t.id)).length, LTESTS.length))}${row(courseInfo('l')).replace('Listening</b>', 'Listening Spelling</b>')}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
+  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${tileRow('#/x', '🎧', 'Listening Test', 'কথা শুনে উত্তর, পরীক্ষার মতো', '', pct(LTESTS.filter(t => best(t.id)).length, LTESTS.length))}${row(courseInfo('l')).replace('Listening</b>', 'Listening Spelling</b>')}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}${tileRow('#/play', '🎮', 'Vocab Game', 'বন্ধুদের সাথে একসাথে খেলো', 'Key দিয়ে ঢোকো বা game বানাও', 0)}</div>`;
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {

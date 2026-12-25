@@ -365,3 +365,4 @@ body.gaming{background:none}html:has(body.gaming){background:#237f90}
 @media (prefers-reduced-motion:reduce){.hand,.cheer .hand,.beams{animation:none}}
 .vend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lv{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;background:#efe6f8;color:#6b3fa0}.lv.top{background:#6b3fa0;color:#fff}
 textarea.ans{margin-top:12px;font-size:17px;border-width:2px;resize:none}textarea.ans.okin{border-color:var(--ok);background:var(--okb)}textarea.ans.badin{border-color:var(--bad);background:var(--badb)}
+.gcard{margin-top:14px;color:#fff;border:0;background:radial-gradient(circle at 85% 130%,#5fd6e4,#237f90 60%,#12505f)}.gcard small,.gcard .ar{color:#fff!important}

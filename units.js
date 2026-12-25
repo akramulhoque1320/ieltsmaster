@@ -309,7 +309,9 @@ m | Reading: "Few rivers are longer than the Nile." একই অর্থ ক�
   const read = raw => { const out = {}; let t = '', u; for (const l of raw.split('\n')) { if (!l.trim()) continue; if (l.startsWith('# ')) t = l.slice(2); else if (l.startsWith('## ')) out[t + l.slice(3)] = u = []; else u.push(qLine(l)); } return out; };
   const ti = read(TENSE_IELTS), ex = read(EXTRA), add = (q, id) => { q.id = id; BY_ID[id] = q; return q; };
   for (const t of GRAMMAR) {
-    if (t.id === 'tense') { t.units = TENSES.map((x, i) => ({ name: x[0], sub: BN_END[i][0], tense: i, qs: ti[i + 1].map((q, n) => add(q, `tenseu${i + 1}.${n}`)) })); continue; }
+    if (t.id === 'tense') { t.units = TENSES.map((x, i) => ({ name: x[0], sub: BN_END[i][0], tense: i, qs: ti[i + 1].map((q, n) => add(q, `tenseu${i + 1}.${n}`)) }));
+      // after the four tenses of a time. Added at the end, so the numbers of the older lessons (and everybody's progress) stay
+      ['Present', 'Past', 'Future'].forEach((g, i) => [['do', ['Do / Does', 'Did / Was / Had', 'Will'][i] + ' দিয়ে প্রশ্ন', 'হ্যাঁ বা না উত্তরের প্রশ্ন'], ['wh', 'WH প্রশ্ন', 'What, Why, Where, When, Who, How'], ['neg', 'Negative', 'না, নি']].forEach(([f, name, sub]) => t.units.push({ name: `${g}: ${name}`, sub, turn: [f, i], qs: [] }))); continue; }
     const { tag, u } = UNITS[t.id], old = t.parts.slice(0, 3).flatMap(p => p.qs); let n = 0;
     t.units = u.map((x, i) => { if (!x) return null; const L = 'ABCDEFG'[i]; n++; return { name: x[0], rules: x[1].map(k => t.rules[k]), hint: x[2], qs: [...old.filter((_, k) => tag[k] === L), ...(ex[t.id + L] || []).map((q, m) => add(q, `${t.id}u${n}.${m}`))] }; }).filter(Boolean);
   }
@@ -374,8 +376,31 @@ function voiceLesson(k) {
     <h2 class="bn">উদাহরণ: সহজ থেকে IELTS</h2><div class="list">${V_EX[k].map(([lv, a, p, bn]) => { const [x, y] = back ? [p, a] : [a, p]; return `<div class="row"><div><span class="lv ${lv === 'IELTS' ? 'top' : ''}">${lv}</span><div class="mut">${esc(x)}</div><div class="w">→ ${esc(y)}</div><div class="mut bn">${esc(bn)}</div></div><button class="spk" data-say="${esc(y)}" aria-label="শোনো">🔊</button></div>`; }).join('')}</div><h2 class="bn">নিয়ম</h2>`;
 }
 const voiceTable = () => `<details class="fold" open><summary class="bn">🔎 হয়, হচ্ছে, হয়েছে দেখে passive চেনো</summary><div class="list" style="margin-top:10px">${V_END.slice(0, 5).flatMap(x => x[0]).map(([a, b]) => `<div class="row"><div><span class="w bn">${esc(a)}</span> → <b>${esc(b)}</b></div></div>`).join('')}</div></details>`;
+const TURN_EX = {   // two IELTS speaking style lines for each
+  do0: [['Do you enjoy studying English?', 'তুমি কি ইংরেজি পড়তে পছন্দ করো?'], ['Has your home town changed much?', 'তোমার শহর কি অনেক বদলেছে?']],
+  do1: [['Did you learn to swim as a child?', 'তুমি কি ছোটবেলায় সাঁতার শিখেছিলে?'], ['Were people using the internet in 1990?', '১৯৯০ সালে মানুষ কি ইন্টারনেট ব্যবহার করছিল?']],
+  do2: [['Will people read printed books in the future?', 'ভবিষ্যতে মানুষ কি ছাপা বই পড়বে?'], ['Will robots have replaced teachers by 2050?', '২০৫০ সালের মধ্যে রোবট কি শিক্ষকদের জায়গা নিয়ে ফেলবে?']],
+  wh0: [['What do you usually do at weekends?', 'ছুটির দিনে তুমি সাধারণত কী করো?'], ['How long have you been learning English?', 'তুমি কতদিন ধরে ইংরেজি শিখছ?']],
+  wh1: [['Where did you grow up?', 'তুমি কোথায় বড় হয়েছ?'], ['Why did you choose this subject?', 'তুমি এই বিষয়টি কেন বেছে নিয়েছিলে?']],
+  wh2: [['How will cities change in the next fifty years?', 'আগামী পঞ্চাশ বছরে শহর কীভাবে বদলাবে?'], ['What will you be doing at this time next year?', 'আগামী বছর এই সময়ে তুমি কী করতে থাকবে?']],
+  neg0: [["I don't eat meat, but I like fish.", 'আমি মাংস খাই না, তবে মাছ পছন্দ করি।'], ['The government has not solved the problem yet.', 'সরকার এখনো সমস্যাটির সমাধান করেনি।']],
+  neg1: [['The number of visitors did not change in 2010.', '২০১০ সালে দর্শনার্থীর সংখ্যা বদলায়নি।'], ['Many people had not used a computer before 1995.', '১৯৯৫ সালের আগে অনেকেই কম্পিউটার ব্যবহার করেনি।']],
+  neg2: [['Free transport will not solve every problem.', 'বিনামূল্যে পরিবহন সব সমস্যার সমাধান করবে না।'], ['The new bridge will not have opened by June.', 'জুনের মধ্যে নতুন সেতুটি চালু হয়ে যাবে না।']] };
+const WH_LIST = [['What', 'কী'], ['Why', 'কেন'], ['Where', 'কোথায়'], ['When', 'কখন'], ['Who', 'কে'], ['How', 'কীভাবে'], ['Which', 'কোনটা'], ['How long', 'কতক্ষণ ধরে'], ['How often', 'কতবার']];
+function turnLesson([form, g]) {
+  const say = (en, bn, tag) => `<div class="row"><div>${tag ? `<span class="lv ${tag === 'IELTS' ? 'top' : ''}">${tag}</span>` : ''}<div class="w">${esc(en)}</div><div class="mut bn">${esc(bn)}</div></div><button class="spk" data-say="${esc(en)}" aria-label="শোনো">🔊</button></div>`;
+  const top = { do: `<b>🔎 বাংলায় চেনো</b><div class="end">... কি ...?</div>“রহিম <b>কি</b> বই পড়ে?” → উত্তর হ্যাঁ বা না। Helping verb সবার আগে বসে।`,
+    wh: `<b>🔎 বাংলায় চেনো</b><div class="end">কী, কেন, কোথায়, কখন, কে</div>প্রশ্ন শব্দ + helping verb + subject + verb। <br><span class="mut">“কি” = হ্যাঁ/না প্রশ্ন, “কী” = What।</span>`,
+    neg: `<b>🔎 বাংলায় চেনো</b><div class="end">${['না, নি', 'নি, না', 'না'][g]}</div>${['“পড়ে <b>না</b>” → does not read<br>“পড়ছে <b>না</b>” → is not reading<br>“এখনো পড়ে<b>নি</b>” → has not read', '“গতকাল পড়ে<b>নি</b>” → did not read<br>“পড়ছিল <b>না</b>” → was not reading<br>“আসার আগে পড়ে<b>নি</b>” → had not read', '“পড়বে <b>না</b>” → will not read (won\'t read)'][g]}` }[form];
+  const rows = [0, 1, 2, 3].map(i => { const t = g * 4 + i, s = DS[3], v = DV[i], w = WH[i % 3], x = turnParts([form, g], t, s, v, form === 'wh' && t === 2 ? '' : TURN_TIME[t][0], w); return [TENSES[t][0], x.pre + x.slot + x.tail, turnBn(t, s, v, form, w), form === 'neg' ? TENSES[t][3] : (form === 'wh' ? 'WH + ' : '') + TENSES[t][4]]; });
+  const note = form === 'wh' ? 'Who নিজে subject হলে do/does/did লাগে না: <b>Who wrote the report?</b>' : [form === 'neg' ? 'does not বসলে verb এর s চলে যায়: <b>He does not writes</b> ভুল, <b>He does not write</b> ঠিক।' : 'do/does বসলে verb এর s চলে যায়: <b>Does he writes</b> ভুল, <b>Does he write</b> ঠিক।', 'did বসলে verb V1 হয়: <b>did wrote</b> ভুল, <b>did write</b> ঠিক।', 'will এর পরে s, ed, to কিছুই বসে না: <b>will to write</b> ভুল।'][g];
+  return `<div class="card bn endcard">${top}</div><h2 class="bn">চারটা tense এ</h2><div class="card"><table class="form">${rows.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[3])}</td></tr>`).join('')}</table></div>
+    <div class="card bn" style="margin-top:12px">⚠️ ${note}</div>${form === 'wh' ? `<h2>WH words</h2><div class="card bn">${WH_LIST.map(([a, b]) => `<b>${a}</b> = ${b}`).join(' · ')}</div>` : ''}
+    <h2 class="bn">উদাহরণ</h2><div class="list">${rows.map(r => say(r[1], r[2], r[0])).join('')}${TURN_EX[form + g].map(x => say(...x, 'IELTS')).join('')}</div>`;
+}
 function unitLesson(t, k) {
   const u = t.units[k];
+  if (u.turn) return turnLesson(u.turn);
   if (u.tense === undefined) return `${t.id === 'voice' ? voiceLesson(k) : ''}<div class="list">${u.rules.map(r => row3(...r, true)).join('')}</div>${u.hint && t.id !== 'voice' ? `<div class="card bn endcard">🔎 ${esc(u.hint)}</div>` : ''}${moreRules(t, k)}`;
   const [, use, p, m, q, ex, bn, sig] = TENSES[k], [end, eg, hint] = BN_END[k], v = DV[k % DV.length];
   return `<div class="card bn endcard"><b>🔎 বাংলা ক্রিয়ার শেষ দেখে চেনো</b><div class="end">${esc(end)}</div>যেমন: <b>${esc(eg)}</b><br><span class="mut">${esc(hint)}</span></div>
