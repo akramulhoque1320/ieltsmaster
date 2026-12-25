@@ -142,7 +142,7 @@ function loginView() {
     if (el('lb')) el('lb').disabled = false;
   };
 }
-const accountLine = () => ME ? `<p class="bn acct">👤 <b>${esc(ME.n)}</b> <span class="mut" id="sync">${esc(syncState)}</span> <button id="out">Logout</button></p>
+const accountLine = () => ME ? `<p class="bn acct">👤 <b>${esc(ME.n)}</b> <a class="gpts" href="#/play" title="Vocab Game এর মোট point">⭐ ${pts(gamePts())}</a> <span class="mut" id="sync">${esc(syncState)}</span> <button id="out">Logout</button></p>
   <details class="bn code"><summary>📱 অন্য ফোন বা PC তে ঢুকতে</summary>একই নাম <b>${esc(ME.n)}</b> আর username <b>${esc(ME.u)}</b> দাও।</details>` : '';
 if (DB) {
   addEventListener('online', sync);
