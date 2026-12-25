@@ -238,7 +238,8 @@ a.tile:hover{transform:translateY(-3px);border-color:var(--acc,var(--pri))}
   .facts{font-size:12px}.facts>*{padding:2px 8px}.facts b{font-size:20px}
   .trail{grid-template-columns:repeat(5,1fr);gap:14px 4px}.node .dot{width:52px;height:52px}.node b{width:43px;height:43px;font-size:16px}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* not in the game: there the movement shows the answer, and a PC with Windows animations off must see it too */
+@media (prefers-reduced-motion:reduce){body:not(.gaming) *{animation:none!important;transition:none!important}}
 /* ---- GRE: example and own sentence ---- */
 .ex{font-size:14px;margin-top:8px;line-height:1.45}.wordcard .ex{max-width:440px;margin-top:12px}.ex b{color:var(--acc)}.fb .ex{font-size:13px}
 .mine{color:var(--ok)}
@@ -343,7 +344,6 @@ textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;bor
 .podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin-top:18px}.podium div{flex:1;max-width:150px;min-width:0;display:flex;flex-direction:column;align-items:center;animation:gpop .6s backwards}.podium b{max-width:100%;overflow-wrap:anywhere}.podium small{opacity:.9}.pm{font-size:38px}.podium i{width:100%;margin-top:6px;padding-top:10px;font-style:normal;font-weight:800;border-radius:12px 12px 0 0;background:rgba(255,255,255,.22)}.p1 i{height:112px;background:#d9a520!important;color:#2b2100}.p2 i{height:78px}.p3 i{height:54px}.p1{animation-delay:.5s!important}.p2{animation-delay:.25s!important}
 @media (max-width:640px){.gtwo{grid-template-columns:1fr}.gopts{gap:9px}.gopts button{min-height:62px;padding:9px 10px;gap:9px;font-size:15px}.gopts i{width:26px;height:26px;font-size:13px}.gask{padding:18px 4px 14px}}
 @media (max-width:360px){.gopts{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.gp,.podium div{animation:none}}
 /* the lit crowd behind the game */
 #gbg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#5fd6e4 0,#3aaebd 32%,#237f90 66%,#12505f 100%)}
 .crowd{position:absolute;left:50%;bottom:0;width:1600px;height:520px;transform-origin:50% 100%}.hills{position:absolute;left:0;top:0}.hold{position:absolute;width:100px;height:320px;transform-origin:50% 81%}
@@ -362,7 +362,6 @@ body.gaming{background:none}html:has(body.gaming){background:#237f90}
 .gaming #app .gask p{color:#fff}.gaming .gcount{color:#fff}.gaming .gclock .bar{background:rgba(0,40,50,.4)}.gaming .gclock .bar i{background:#ffd34d}.gaming .gclock .hot i{background:#ff6257}.gaming .gclock .hot+b{color:#ffe1de}
 .gaming #ge:not(:empty),.gaming #gnet[role=alert]:not(:empty){background:rgba(10,52,62,.75);border-radius:10px;padding:8px 12px}
 .gaming #gj .pri,.gaming #gm .pri,.gaming #gstart,.gaming #gagain{background:#f4574a;border-color:#f4574a;color:#fff}.gaming #gstart{font-size:19px;padding:14px 26px}
-@media (prefers-reduced-motion:reduce){.hand,.cheer .hand,.beams{animation:none}.beams{transform:scale(5)}}
 .vend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.lv{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;background:#efe6f8;color:#6b3fa0}.lv.top{background:#6b3fa0;color:#fff}
 textarea.ans{margin-top:12px;font-size:17px;border-width:2px;resize:none}textarea.ans.okin{border-color:var(--ok);background:var(--okb)}textarea.ans.badin{border-color:var(--bad);background:var(--badb)}
 .gcard{margin-top:14px;color:#fff;border:0;background:radial-gradient(circle at 85% 130%,#5fd6e4,#237f90 60%,#12505f)}.gcard small,.gcard .ar{color:#fff!important}
@@ -388,13 +387,22 @@ textarea.ans{margin-top:12px;font-size:17px;border-width:2px;resize:none}textare
 .over .gopts .wrong{--c:#c4312b}.over .gopts .right{--c:#2b7d23}.over .gopts .wrong i::after{content:"✕"}.over .gopts .right i::after{content:"✓"}
 @keyframes gmark{from{transform:scale(2.2);background:transparent;opacity:0}to{background:var(--c);border-color:var(--c);opacity:1}}.over .gopts i{opacity:0}
 @keyframes gno{to{color:#a32620}}@keyframes gyes{60%{transform:scale(1.04)}to{color:#1f661a;background:var(--okb);border-color:#2b7d23}}
-.over .gres,.over .gboard{animation:gfly .35s 1.9s backwards}.gres span b{font-weight:800}
+.over .gres{animation:gfly .35s 1.9s backwards}.gres span b{font-weight:800}
 .gwait{padding:9vh 0 20px}.gwait p{margin:0 0 18px;font-size:28px;font-weight:600}.gwait p+div+p{margin:18px 0 0;font-size:17px}.gring{width:170px;height:170px;box-sizing:border-box;margin:0 auto;display:grid;place-items:center;border:9px solid #fff;border-radius:50%;font-size:88px;font-weight:700;line-height:1;animation:gbeat 1s ease-out infinite}@keyframes gbeat{0%{transform:scale(1.09)}40%{transform:none}}
 .gplay .gteams{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(1000px,100%);margin:0;padding:0 10px;box-sizing:border-box;z-index:5}.gplay .gteams>div{border-radius:14px 14px 0 0;padding:11px 16px calc(11px + env(safe-area-inset-bottom))}.gplay .gteams strong{font-size:36px}.gup{animation:gpop .5s}
 @media (max-width:400px){.gcardq{padding:14px}.gplay .gteams b{font-size:15px;white-space:nowrap}.gplay .gteams>div{padding:8px 11px calc(8px + env(safe-area-inset-bottom))}.gplay .gteams strong{font-size:27px}}
-@media (prefers-reduced-motion:reduce){.gcardq,.gring,.over .gres,.over .gboard,.gup{animation:none}}
 @media (max-height:480px) and (orientation:landscape){.gplay{max-width:760px;padding-bottom:52px}.gcardq{padding:8px 14px;margin-top:6px}.gcardq .gopts{grid-template-columns:1fr 1fr}.gaming .gcardq .gopts button{min-height:46px}.gwait{padding:6px 0}.gwait p{font-size:20px;margin-bottom:8px}.gwait p+div+p{margin-top:8px}.gring{width:110px;height:110px;font-size:56px;border-width:6px}.gplay .gteams>div{padding:4px 14px}.gplay .gteams strong{font-size:20px}}
 @media (max-height:620px) and (orientation:portrait){.gcardq{padding:10px 14px}.gaming .gcardq .gopts button{min-height:44px;padding:5px 10px}.gcardq .gask{padding-bottom:8px}.gres{margin:9px 0;padding:8px}}
+/* names inside the team */
+.gteams>div{align-items:flex-start}.gteams>div>span{min-width:0;flex:1}.gteams em{display:flex;flex-wrap:wrap;gap:4px 6px;max-height:54px;overflow-y:auto;margin-top:6px;font-style:normal;font-size:14px;font-weight:600;line-height:1.35}.gteams em span{padding:1px 8px;border-radius:7px;background:rgba(0,0,0,.2);overflow-wrap:anywhere}.gteams em .me{background:#fff;color:#14303a;text-shadow:none}.gteams em .off{opacity:.6}.gteams em span b,.gplay .gteams em span b{display:inline;font-size:inherit;margin-left:2px}
+.gplay{padding-bottom:165px}.gplay .gteams>div{min-height:112px;box-sizing:border-box}.gplay .gteams b{font-size:21px}.gplay .gteams small{font-size:13px}.gplay .gteams strong{font-size:46px}.gplay .gteams em{font-size:16px}
+@media (max-width:640px){.gplay{padding-bottom:140px}.gplay .gteams{gap:8px;padding:0 6px}.gplay .gteams>div{min-height:104px;padding:9px 11px calc(9px + env(safe-area-inset-bottom))}.gplay .gteams b{font-size:17px}.gplay .gteams strong{font-size:32px}.gplay .gteams em{font-size:14px;margin-top:4px}}
+@media (max-width:360px){.gplay .gteams b{font-size:15px}.gplay .gteams strong{font-size:26px}}
+@media (max-height:620px) and (orientation:portrait){.gplay .gteams>div{min-height:88px}}
+@media (max-height:480px) and (orientation:landscape){.gplay{padding-bottom:62px}.gplay .gteams>div{min-height:0;padding:4px 14px;align-items:center}.gplay .gteams b{font-size:15px}.gplay .gteams strong{font-size:22px}.gplay .gteams em{max-height:19px;font-size:12px;margin:1px 0 0}}
+.gteams>div{position:relative}.gteams>div>strong{position:absolute;right:12px;top:9px}.gteams em span{max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.gplay .gteams small i{display:none}}
+@media (max-width:640px) and (min-height:700px){.gplay{padding-bottom:185px}.gplay .gteams>div{min-height:140px}.gplay .gteams em{max-height:82px}}
 /* phone held sideways: question and all four answers on one screen */
 @media (max-height:480px) and (orientation:landscape){.gplay .gtop{margin:0}.gplay .gclock{margin-top:2px}.gplay .gask{margin:4px 0;padding:0}.gplay .gask .gw{font-size:26px;margin:0}.gplay .gask p{margin:0}.gplay .gopts{gap:8px;margin-top:6px}.gplay .gopts button{padding:8px 12px;min-height:48px}.gaming .top{padding-top:4px;padding-bottom:4px}.gaming #app{padding-top:8px}}
 @media (max-width:400px){.gset select{padding-left:8px;padding-right:4px;font-size:16px}}

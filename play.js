@@ -129,7 +129,9 @@ function gameRoom(k) {
   const sum = t => g.ps.reduce((a, p) => a + (p.t === t ? p.s : 0), 0), myTeam = () => (g.ps.find(p => p.me) || {}).t;
   let shown = [0, 0, 0], sure = 0;           // points on the screen now: red, blue, mine. They change only after the right answer has been shown
   const mySum = () => (g.ps.find(p => p.me) || {}).s || 0, REVEAL = 2000;
-  const teams = s => !both() ? '' : `<div class="gteams">${TEAM.map((n, t) => `<div class="t${t}"><span><b>${n}</b><small class="bn">${bnNum(g.ps.filter(p => p.t === t).length)} জন${myTeam() === t ? ' · তোমার team' : ''}</small></span><strong>${pts(s ? s[t] : sum(t))}</strong></div>`).join('')}</div>`;
+  let old = {};                              // points of every player on the screen now, by name
+  const names = (t, o) => g.ps.filter(p => p.t === t).sort((a, b) => b.me - a.me).map(p => `<span class="${p.me ? 'me' : ''} ${p.on ? '' : 'off'}">${esc(p.n)} <b>${pts(o ? o[p.n] || 0 : p.s)}</b></span>`).join('');
+  const teams = s => !both() ? '' : `<div class="gteams">${TEAM.map((n, t) => `<div class="t${t}"><span><b>${n}</b><small class="bn">${bnNum(g.ps.filter(p => p.t === t).length)} জন${myTeam() === t ? '<i style="font-style:normal"> · তোমার team</i>' : ''}</small><em>${names(t, s && old)}</em></span><strong>${pts(s ? s[t] : sum(t))}</strong></div>`).join('')}</div>`;
   const board = (ps, top = 5) => { const at = ps.findIndex(p => p.me), show = ps.slice(0, top); if (at >= top) show.push(ps[at]); return `<ol class="gboard">${show.map(p => { const n = ps.indexOf(p); return `<li class="${p.me ? 'me' : ''} ${p.on ? '' : 'off'} ${both() ? `tm${p.t}` : ''}"><span class="gm">${medal(n)}</span><b>${esc(p.n)}</b>${p.me ? '<small class="bn">তুমি</small>' : ''}<span class="gs ${p.s < 0 ? 'neg' : ''}">${pts(p.s)}</span></li>`; }).join('')}</ol>`; };
   const top = () => `<div class="gtop"><span>${g.i + 1}/${g.n}</span><span class="bn">${g.q && g.q.k === 'bn' ? 'Round ২ · English → বাংলা' : 'Round ১ · Synonym'}</span><span>⭐ <b id="gmine">${pts(shown[2])}</b></span></div>`;
   function tick() {                          // the clock between two answers of the server
@@ -147,9 +149,9 @@ function gameRoom(k) {
   }
   function paint() {
     if (g.st === 'show' || g.st === 'end') keepPts(g);
-    const real = [sum(0), sum(1), mySum()], won = g.st === 'end' || (g.st === 'show' && g.pick === g.q.a), at0 = phase;
-    if (g.st !== 'show') { shown = real; document.body.classList.toggle('cheer', won); }   // the crowd jumps
-    else setTimeout(() => { if (!here() || phase !== at0) return; $app.querySelectorAll('.gteams strong').forEach((x, t) => { if (real[t] !== shown[t]) { x.textContent = pts(real[t]); x.classList.add('gup'); } }); el('gmine').textContent = pts(real[2]); shown = real; document.body.classList.toggle('cheer', won); }, REVEAL);
+    const real = [sum(0), sum(1), mySum()], won = g.st === 'end' || (g.st === 'show' && g.pick === g.q.a), at0 = phase, now = Object.fromEntries(g.ps.map(p => [p.n, p.s]));
+    if (g.st !== 'show') { shown = real; old = now; document.body.classList.toggle('cheer', won); }   // the crowd jumps
+    else setTimeout(() => { if (!here() || phase !== at0) return; $app.querySelectorAll('.gteams strong').forEach((x, t) => { if (real[t] !== shown[t]) { x.textContent = pts(real[t]); x.classList.add('gup'); } }); $app.querySelectorAll('.gteams em').forEach((x, t) => { x.innerHTML = names(t); }); el('gmine').textContent = pts(real[2]); shown = real; old = now; document.body.classList.toggle('cheer', won); }, REVEAL);
     if (g.st === 'lobby') {
       const short = `${AT}vocab/play`, link = `${location.origin}${short}/${k}`;
       $app.innerHTML = `<a href="#/play">← Vocab Game</a><section class="ghero"><p class="bn">এই key সবাইকে দাও</p><div class="gbig">${keyText(k)}</div><p><b>${esc(location.host + short)}</b></p><p class="bn">${what()} · ${g.n}টা প্রশ্ন · প্রতিটা ১৫ সেকেন্ড</p></section>
@@ -164,7 +166,7 @@ function gameRoom(k) {
       $app.innerHTML = `<div class="gplay ${show ? 'over' : ''}">${top()}${show ? '' : '<div class="gclock"><div class="bar"><i id="gbar"></i></div><b id="gsec"></b></div>'}
         <div class="gcardq"><div class="gask"><div class="gw">${esc(q.w)}</div><p class="bn">${q.k === 'bn' ? 'এর বাংলা অর্থ কোনটি?' : 'এর synonym কোনটি?'}</p></div>
         <div class="gopts">${q.o.map((o, n) => `<button data-a="${n}" class="${q.k === 'bn' ? 'bn ' : ''}${show ? `${n === q.a ? 'right' : 'wrong'} ${n === g.pick ? 'mine' : ''}` : n === mine ? 'picked' : ''}" ${show ? `style="--w:${cut[n]}s"` : ''} ${show || mine !== null ? 'disabled' : ''}><i></i><span>${esc(o)}</span></button>`).join('')}</div></div>
-        ${show ? `<div class="gres ${ok ? 'good' : 'badr'} bn" role="status"><b>${ok ? `✓ সঠিক! ${pts(g.got)}` : g.pick === null ? '⏰ সময় শেষ · 0' : `✗ ভুল ${pts(g.got)}`}</b>${w ? `<span><b>${esc(w.word)}</b> = ${esc(w.syn.slice(0, 3).join(', '))} · ${esc(w.bn)}</span>` : ''}</div>${board(g.ps)}` : '<p class="bn mut" id="gin" style="text-align:center"></p>'}<p id="gnet" class="bn" role="alert"></p>${doors()}${teams(shown)}</div>`;
+        ${show ? `<div class="gres ${ok ? 'good' : 'badr'} bn" role="status"><b>${ok ? `✓ সঠিক! ${pts(g.got)}` : g.pick === null ? '⏰ সময় শেষ · 0' : `✗ ভুল ${pts(g.got)}`}</b>${w ? `<span><b>${esc(w.word)}</b> = ${esc(w.syn.slice(0, 3).join(', '))} · ${esc(w.bn)}</span>` : ''}</div>` : '<p class="bn mut" id="gin" style="text-align:center"></p>'}<p id="gnet" class="bn" role="alert"></p>${doors()}${teams(shown)}</div>`;
       if (!show) $app.querySelectorAll('.gopts button').forEach(b => b.onclick = async () => {
         if (mine !== null) return; const i = g.i, r = g.r; mine = +b.dataset.a; b.classList.add('picked'); $app.querySelectorAll('.gopts button').forEach(x => x.disabled = true);
         if (!await act('ans', { i, a: mine }) && !await act('ans', { i, a: mine }) && here() && g.st === 'q' && g.i === i && g.r === r) { mine = null; b.classList.remove('picked'); $app.querySelectorAll('.gopts button').forEach(x => x.disabled = false); el('gnet').textContent = 'উত্তর যায়নি, আবার চাপো।'; }
