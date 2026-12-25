@@ -249,3 +249,4 @@ a.tile:hover{transform:translateY(-3px);border-color:var(--acc,var(--pri))}
 .path i.sq{border-radius:9px;font-size:12px}.pcard.pair{border-style:dashed;border-color:var(--acc)}.pcard.pair.lock{border-color:var(--line)}
 @media (max-width:640px){.path{flex-wrap:wrap;row-gap:8px}}
 @media (max-width:640px){.path:has(.sq){flex-wrap:nowrap}.path:has(.sq) i{width:25px;height:25px;font-size:11px;flex:none}.path:has(.sq) i+i{margin-left:4px}.path:has(.sq) i+i::before{display:none}}
+@media (max-width:380px){.hero .ring:not(.sm){width:84px;height:84px}.hero .ring b{font-size:18px}.hero .ring small{font-size:9px}}
