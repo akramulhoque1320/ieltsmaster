@@ -175,10 +175,10 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
         <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
         <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
 `}      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
-${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে, নাহলে ফেল। আবার পুরো ৩০ মার্কের exam।</li>
+${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>Part 1 + 2 Test (৫০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৫০ মার্কের test, পাস ৪৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
-` : `      <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। ৩০ এর মধ্যে ২৯ না পেলে পরের part খুলবে না। ভুলগুলো পড়ে আবার পুরো ৩০ মার্কের exam।</li>
+` : `      <li><b>২৯/৩০ নিয়ম:</b> সর্বোচ্চ ১টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${passDay()}%+</b> পেলে পরের Day খুলবে।</li>
 `}      <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
     </ol></details>
@@ -205,7 +205,7 @@ function dayView(d) {
     return `<a class="pcard ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/part/${d}/${n}"` : ''}>
       <div class="pn">Part ${n}</div>
       <div class="pi">${sc ? '✅' : open ? '📖' : '🔒'}</div>
-      <div class="ps">#${pw[0].id + 1}–${pw[pw.length - 1].id + 1} · ${pw.length} words</div>
+      <div class="ps">${pw[0].id + 1}–${pw[pw.length - 1].id + 1} · ${pw.length} words</div>
       <div class="ps">${sc ? `Passed ${sc}%` : open ? 'Open করো' : steps[k - 1].pair ? `আগে ${steps[k - 1].name} পাস করো` : `আগের part এ ${partNeed(partQ(PART))}/${partQ(PART)} লাগবে`}</div></a>`;
   }).join('');
   $app.innerHTML = `
@@ -247,10 +247,10 @@ function partView(d, n, showAll) {
     }
     const w = ws[i];
     $app.innerHTML = `${head}
-      <p class="mut qhead"><span>Word ${i + 1}/${ws.length} · #${w.id + 1}</span><button id="all" style="padding:4px 10px;font-size:13px">📋 সব একসাথে</button></p>
+      <p class="mut qhead"><span>Word ${i + 1}/${ws.length}</span><button id="all" style="padding:4px 10px;font-size:13px">📋 সব একসাথে</button></p>
       <div class="bar"><i style="width:${pct(i + 1, ws.length)}%"></i></div>
       <div class="card wordcard" id="wc">
-        <div class="wsl">#${w.id + 1}${LIS || GR ? ` · ${esc(w.letter)}` : ''}</div>
+        <div class="wsl">${w.id + 1}${LIS || GR ? ` · ${esc(w.letter)}` : ''}</div>
         <div class="big">${esc(w.word)}</div>
         ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}${GR ? '' : `<small> : ${esc(synBn(x))}</small>`}</span>`).join('')}</div>` : ''}
         <div class="wbn bn">${esc(w.bn)}</div>${altLine(w)}${exLine(w)}
@@ -327,7 +327,7 @@ function flashView(key) {
     }
     const w = cards[i];
     $app.innerHTML = `<a href="${back}">← ${esc(set.title)}</a>
-      <p class="mut">Card ${i + 1}/${cards.length} · #${w.id + 1} <button id="shuf" style="padding:3px 9px;font-size:12px">🔀 Shuffle</button></p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
+      <p class="mut">Card ${i + 1}/${cards.length} <button id="shuf" style="padding:3px 9px;font-size:12px">🔀 Shuffle</button></p><div class="bar"><i style="width:${pct(i, cards.length)}%"></i></div><br>
       <div class="card flash" id="fc">
         <div class="big">${esc(w.word)}</div>
         ${flipped ? `<div class="back">${w.syn.length ? `<div class="syn">= ${synLine(w)}</div>` : ''}<div class="bn">${esc(w.bn)}</div>${exLine(w)}</div>` : '<p class="mut">Tap the card to see the answer</p>'}
@@ -453,7 +453,9 @@ function quizView(key) {
     plan = shuffle(qs.map((_, i) => LIS ? 'audio' : ['syn', 'bn', GR ? 'fill' : 'twist'][i % 3]));
   }
   let i = 0, score = 0, ended = false;
-  let redo = null, redoAt = 0, redone = false; // listening: section A mistakes asked again; no marks, clock stopped
+  // mistakes asked again, without marks or clock: in listening after section A, and in every test at the end
+  let redo = null, redoAt = 0, redone = false, final = false;
+  const miss = new Map();              // words still to be put right -> kind of question that went wrong
   const wrongs = [];
   const back = backOf(set, key);
   const timed = !!set.day;
@@ -464,14 +466,15 @@ function quizView(key) {
     TIMER = setInterval(() => {
       if (redo) return;
       left--; const el = document.getElementById('clock'); if (el) { el.textContent = '⏱ ' + fmt(left); el.classList.toggle('hurry', left <= 60); }
-      if (left <= 0) { clearInterval(TIMER); for (; i < qs.length; i++) wrongs.push(qs[i]); result(true); }
+      if (left <= 0) { clearInterval(TIMER); for (; i < qs.length; i++) { wrongs.push(qs[i]); miss.set(qs[i], plan[i]); } result(true); }
     }, 1000);
   }
   const draw = () => {
     if (!qs.length) { $app.innerHTML = `<a href="${back}">← Back</a><div class="card">No questions.</div>`; return; }
-    if (i >= qs.length) return result();
+    if (redo && redoAt >= redo.length) { redo = null; if (final) return result(); }
+    if (!redo && i >= qs.length) return result();
     if (LIS && set.part && !redone && i === sections[0][1]) {
-      redone = true; const ws = [...new Set(wrongs)];
+      redone = true; const ws = [...miss.keys()];
       if (ws.length > REDO_OVER) {
         redo = shuffle(ws); redoAt = 0;
         $app.innerHTML = `<div class="quizwrap"><h1 class="bn">🔁 Section A শেষ, ${ws.length}টা ভুল</h1>
@@ -481,10 +484,9 @@ function quizView(key) {
         bindRows($app); window.scrollTo(0, 0); document.getElementById('redo').onclick = () => { window.scrollTo(0, 0); draw(); }; return;
       }
     }
-    if (redo && redoAt >= redo.length) redo = null;
-    const w = redo ? redo[redoAt] : qs[i], q = makeQuestion(w, redo ? 'slow' : plan[i]);
+    const w = redo ? redo[redoAt] : qs[i], q = makeQuestion(w, redo ? miss.get(w) : plan[i]);
     $app.innerHTML = `<div class="quizwrap"><a href="${back}">← ${esc(set.title)}</a>
-      <p class="mut qhead"><span>${redo ? `🔁 ভুল word ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${timed ? `<b id="clock" class="clock">⏱ ${fmt(left)}</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
+      <p class="mut qhead"><span>${redo ? `🔁 ভুল word ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${timed && !final ? `<b id="clock" class="clock">⏱ ${fmt(left)}</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b && !redo ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${!redo && sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
@@ -494,7 +496,7 @@ function quizView(key) {
         <div id="fb"></div></div></div>`;
     const finish = (ok, typed) => {
       logAnswer();
-      if (redo) { /* practice only */ } else if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); }
+      if (redo) { if (ok) miss.delete(w); } else if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); miss.set(w, plan[i]); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
         <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p>${exLine(w)}</div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
@@ -519,26 +521,26 @@ function quizView(key) {
     });
   };
   const result = (timeUp) => {
-    if (ended) return; ended = true; clearInterval(TIMER);
+    if (ended && !final) return; ended = true; clearInterval(TIMER);
     wrongs.forEach(w => setWeak(w.id));
-    const p = pct(score, qs.length);
+    const p = pct(score, qs.length) || 1;
     const needMarks = set.part ? partNeed(qs.length) : Math.ceil(qs.length * passDay() / 100);
-    const pass = score >= needMarks;
-    const uniqW = [...new Set(wrongs)];
+    const pass = score >= needMarks || !miss.size;   // enough marks, or every mistake put right
+    const uniqW = pass ? [...new Set(wrongs)] : [...miss.keys()];
     if (pass && set.part) { const g = gid(set.words); S.gp[g] = Math.max(S.gp[g] || 0, p); save(); }
     if (pass && set.pair) { const g = gid(set.words); S.pr[g] = Math.max(S.pr[g] || 0, p); save(); }
     if (pass && set.day && !set.part && !set.pair) { S.dn[`${S.ppd}-${set.day}`] = 1; save(); }
     const step = set.part || set.pair, nextStep = step ? daySteps(set.day).find(x => !x.done) : null;
-    $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} মার্ক (${p}%)</h1>
-      <div class="card bn">${pass ? (step ? (nextStep ? `🎉 পাস! এবার ${nextStep.name}।` : `🎉 সব part শেষ! এবার Day ${set.day} Test দাও।`) : set.day ? `🎉 Day ${set.day} done! Day ${set.day + 1} খুলে গেছে।` : '🎉 দারুণ!') : `❌ Fail। পাস করতে <b>${needMarks}/${qs.length}</b> লাগবে, পেয়েছ ${score}। পরের ধাপে যাওয়া যাবে না।<br>নিচের ${uniqW.length}টা ভুল word ভালো করে পড়ো, তারপর আবার ${qs.length} মার্কের exam দাও।`}</div>
+    $app.innerHTML = `<a href="${back}">← Back</a>${timeUp ? '<p class="bn" style="color:var(--bad);font-weight:600">⏱ সময় শেষ! বাকি প্রশ্নগুলো ভুল ধরা হয়েছে।</p>' : ''}<h1>Score: ${score}/${qs.length} মার্ক (${pct(score, qs.length)}%)</h1>
+      <div class="card bn">${pass ? (score < needMarks ? '✓ ভুলগুলো সব ঠিক করেছ। ' : '') + (step ? (nextStep ? `🎉 পাস! এবার ${nextStep.name}।` : `🎉 সব part শেষ! এবার Day ${set.day} Test দাও।`) : set.day ? `🎉 Day ${set.day} done! Day ${set.day + 1} খুলে গেছে।` : '🎉 দারুণ!') : `${final ? `আর ${uniqW.length}টা word বাকি।` : `পাস ${needMarks}/${qs.length}, পেয়েছ ${score}।`} পুরো test আবার দিতে হবে না। নিচের <b>${uniqW.length}টা word</b> পড়ো, তারপর শুধু এগুলো আবার দাও। সব ঠিক হলেই পাস।`}</div>
       <div class="btns">${pass ? '<button id="again">Retry</button>' : ''}
       ${step && pass ? (nextStep ? `<a class="btn ok" href="${nextStep.href}">Next: ${nextStep.name} →</a>` : `<a class="btn ok" href="${H}/quiz/d${set.day}">🏁 Day ${set.day} Test →</a>`) : ''}
-      ${!pass && set.day ? `<a class="btn" href="${set.part ? `${H}/part/${set.day}/${set.part}` : `${H}/day/${set.day}`}">📖 ${set.part ? 'পুরো part' : 'Part গুলো'} আবার পড়ো</a>` : ''}
       ${set.day && !step && pass && set.day < TOTAL_DAYS ? `<a class="btn ok" href="${H}/day/${set.day + 1}">Day ${set.day + 1} →</a>` : ''}</div>
       ${uniqW.length ? `<h2>${pass ? 'ভুলগুলো' : '📖 এগুলো পড়ো'} (${uniqW.length}টা word)</h2><div class="list">${uniqW.map(rowHTML).join('')}</div>` : ''}
-      ${!pass ? `<div class="card bn" style="margin-top:14px;text-align:center"><b>ভুলগুলো পড়া শেষ?</b><div class="btns" style="justify-content:center"><button class="pri" id="again2">📝 আবার ${qs.length} মার্কের exam দাও</button></div></div>` : ''}`;
-    const ag = document.getElementById('again') || document.getElementById('again2'); ag.onclick = () => quizView(key);
-    const ag2 = document.getElementById('again2'); if (ag2) ag2.onclick = () => quizView(key);
+      ${!pass ? `<div class="card bn" style="margin-top:14px;text-align:center"><b>ভুলগুলো পড়া শেষ?</b><div class="btns" style="justify-content:center"><button class="pri" id="again2">🔁 শুধু এই ${uniqW.length}টা আবার দাও</button></div></div>` : ''}`;
+    window.scrollTo(0, 0);
+    const ag = document.getElementById('again'); if (ag) ag.onclick = () => quizView(key);
+    const ag2 = document.getElementById('again2'); if (ag2) ag2.onclick = () => { final = true; redo = shuffle([...miss.keys()]); redoAt = 0; window.scrollTo(0, 0); draw(); };
     bindRows($app);
   };
   draw();
