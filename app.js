@@ -13,7 +13,7 @@ const setWeak = id => { S.weak[id] = 1; delete S.known[id]; save(); };
 
 // ---------- plan ----------
 const PART = 15;                       // words per part, always 15
-const passDay = () => LIS ? 95 : 90;   // day test (and listening part 1+2 test): % needed
+const passDay = () => LIS ? 95 : 90;   // day test: % needed
 const partNeed = nq => nq - Math.max(1, Math.round(nq / 15)); // part test: 2 mistakes allowed in 30
 const REDO_OVER = 2;                   // listening: more mistakes than this in section A -> those words again before section B
 const secPerQ = () => LIS ? 30 : 40;   // day test: seconds per question
@@ -38,7 +38,7 @@ const gid = ws => ws[0].id / PART;     // global part number, stable whatever th
 const passed = ws => S.gp[gid(ws)];
 const isDone = d => !!S.dn[`${S.ppd}-${d}`];
 const dayOpen = d => d === 1 || isDone(d - 1);
-// what has to be passed in a day, in order. Listening also has a 50-mark test after every two parts
+// what has to be passed in a day, in order. Listening also has a 30-mark test after every two parts
 function daySteps(d) {
   const parts = dayParts(d), out = [];
   parts.forEach((ws, i) => {
@@ -48,10 +48,11 @@ function daySteps(d) {
   out.forEach((x, k) => x.open = x.done || k === 0 || out[k - 1].done);
   return out;
 }
-const pairMarks = ws => Math.min(50, ws.length * 2);
+const pairMarks = ws => Math.min(30, ws.length * 2);
+const halfMarks = ws => Math.min(50, ws.length * 2);
 // listening day test: two halves of up to 50 marks
 const dayHalves = d => { const ws = REVISION[d] ? shuffle(dayWords(d)).slice(0, 100) : dayWords(d), m = d && dayParts(d).length === 4 && !REVISION[d] ? 2 * PART : Math.ceil(ws.length / 2); return [ws.slice(0, m), ws.slice(m)]; };
-const dayMarks = d => LIS ? dayHalves(d).reduce((n, h) => n + pairMarks(h), 0) : REVISION[d] ? 40 : dayWords(d).length;
+const dayMarks = d => LIS ? dayHalves(d).reduce((n, h) => n + halfMarks(h), 0) : REVISION[d] ? 40 : dayWords(d).length;
 const dayReady = d => isDone(d) || daySteps(d).every(x => x.done);
 const partOpen = (d, n) => daySteps(d).find(x => x.n === n).open;
 
@@ -105,7 +106,7 @@ function nextTask() {
   const steps = daySteps(d), at = steps.findIndex(x => !x.done), all = isDone(d);
   if (at < 0 || all) return { d, steps, at: steps.length, all, name: `Day ${d} Test`, href: `${H}/quiz/d${d}`, info: `${dayMarks(d)}টা প্রশ্ন, ${passDay()}% পেলে পাস` };
   const x = steps[at], nq = pairMarks(x.ws);
-  return { d, steps, at, all, name: `Day ${d} · ${x.name}`, href: x.href, info: x.pair ? `${nq} মার্ক, ${Math.ceil(nq * passDay() / 100)} পেলে পাস` : `${x.ws.length}টা word দেখো, তারপর ${partQ(x.ws.length)}টা প্রশ্ন` };
+  return { d, steps, at, all, name: `Day ${d} · ${x.name}`, href: x.href, info: x.pair ? `${nq} মার্ক, ${partNeed(nq)} পেলে পাস` : `${x.ws.length}টা word দেখো, তারপর ${partQ(x.ws.length)}টা প্রশ্ন` };
 }
 const daysDone = () => { let n = 0; for (let d = 1; d <= TOTAL_DAYS; d++) if (isDone(d)) n++; return n; };
 
@@ -176,7 +177,7 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
         <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
 `}      <li><b>সময়:</b> প্রতিটা part test ${PART_MIN} মিনিট (৩০ প্রশ্ন)।</li>
 ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
-      <li><b>Part 1 + 2 Test (৫০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৫০ মার্কের test, পাস ৪৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
+      <li><b>Part 1 + 2 Test (৩০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৩০ মার্কের test, পাস ২৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
 ` : `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${passDay()}%+</b> পেলে পরের Day খুলবে।</li>
@@ -201,7 +202,7 @@ function dayView(d) {
       <div class="pn">${x.name}</div>
       <div class="pi">${sc ? '✅' : open ? '📝' : '🔒'}</div>
       <div class="ps">${nq} মার্ক · ${Math.round(nq * secPerQ() / 60)} মিনিট</div>
-      <div class="ps">${sc ? `Passed ${sc}%` : `পাস ${Math.ceil(nq * passDay() / 100)}/${nq}`}</div></a>`; }
+      <div class="ps">${sc ? `Passed ${sc}%` : `পাস ${partNeed(nq)}/${nq}`}</div></a>`; }
     return `<a class="pcard ${sc ? 'pass' : ''} ${open ? '' : 'lock'}" ${open ? `href="${H}/part/${d}/${n}"` : ''}>
       <div class="pn">Part ${n}</div>
       <div class="pi">${sc ? '✅' : open ? '📖' : '🔒'}</div>
@@ -215,7 +216,7 @@ function dayView(d) {
     <div class="pgrid">${cards}
       <a class="pcard final ${allPassed ? '' : 'lock'} ${isDone(d) ? 'pass' : ''}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
         <div class="pn">🏁 Day ${d} Test</div><div class="pi">${isDone(d) ? '✅' : allPassed ? '📝' : '🔒'}</div>
-        <div class="ps">${LIS ? `${dayHalves(d).map(pairMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · ${Math.round(nDayQ * secPerQ() / 60)} মিনিট</div>
+        <div class="ps">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · ${Math.round(nDayQ * secPerQ() / 60)} মিনিট</div>
         <div class="ps">${isDone(d) ? 'Done!' : allPassed ? `${passDay()}%+ পেলে Day ${d + 1} খুলবে` : `আগের সব pass করলে খুলবে (${steps.filter(x => x.done).length}/${steps.length})`}</div></a>
     </div>
     <div class="btns">${d > 1 ? `<a class="btn" href="${H}/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="${H}/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
@@ -443,8 +444,8 @@ function quizView(key) {
     plan = [...A.map(() => LIS ? 'slow' : 'syn'), ...B.map(() => LIS ? 'audio' : 'twist')];
     sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, qs.length, 'Section B · ঘুরিয়ে-পেঁচিয়ে']];
     }
-  } else if (LIS && set.day) { // 50 marks from every 30 words: all of them once, then some again
-    const block = ws => { const a = shuffle(ws); return [...a, ...shuffle(ws)].slice(0, pairMarks(ws)); };
+  } else if (LIS && set.day) { // parts together: every word once. Day test: 50 marks from every 30 words, some come again
+    const block = ws => { const a = shuffle(ws); return [...a, ...shuffle(ws)].slice(0, (set.pair ? pairMarks : halfMarks)(ws)); };
     const halves = set.pair ? [set.words] : dayHalves(set.day), bl = halves.map(block);
     qs = bl.flat(); plan = qs.map(() => 'audio');
     if (bl.length > 1) sections = [[0, bl[0].length, 'ভাগ ১ · প্রথম অর্ধেক'], [bl[0].length, qs.length, 'ভাগ ২ · শেষ অর্ধেক']];
@@ -524,7 +525,7 @@ function quizView(key) {
     if (ended && !final) return; ended = true; clearInterval(TIMER);
     wrongs.forEach(w => setWeak(w.id));
     const p = pct(score, qs.length) || 1;
-    const needMarks = set.part ? partNeed(qs.length) : Math.ceil(qs.length * passDay() / 100);
+    const needMarks = set.part || set.pair ? partNeed(qs.length) : Math.ceil(qs.length * passDay() / 100);
     const pass = score >= needMarks || !miss.size;   // enough marks, or every mistake put right
     const uniqW = pass ? [...new Set(wrongs)] : [...miss.keys()];
     if (pass && set.part) { const g = gid(set.words); S.gp[g] = Math.max(S.gp[g] || 0, p); save(); }
