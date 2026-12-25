@@ -1,9 +1,9 @@
 // ---------- login with name + username + secret PIN, same progress on every device ----------
-// DB is the address of a Firebase Realtime Database (free plan). While it is empty the site works without login.
+// API is api.php on our own hosting. GitHub Pages cannot run it, so there (and on this computer) the site works without login.
 // Each person is one record, { d: progress as text, t: time }, at an address made from username + name + PIN.
 // The address cannot be listed or worked out without the PIN, so nobody can open the record of somebody else.
 // taken/<hash of username> only says that a username is in use
-const DB = window.TEST_DB || '';
+const DB = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? window.TEST_API || '' : 'api.php';
 const WHO = 'vocab20-user', GUEST = 'vocab20-state';
 const who = () => { try { return JSON.parse(localStorage.getItem(WHO)); } catch (e) { return null; } };
 let ME = DB ? who() : null;
@@ -36,9 +36,12 @@ function mergeStates(base, mine, theirs) {
   return deep(out);
 }
 
-const url = id => `${DB}/u/${id}.json`;
-async function fetchRow(id) { const r = await fetch(url(id), { headers: { 'X-Firebase-ETag': 'true' }, cache: 'no-store' }); if (!r.ok) throw new Error('server ' + r.status); return { row: await r.json(), tag: r.headers.get('ETag') }; }
-const putRow = (id, row, tag) => fetch(url(id), { method: 'PUT', body: JSON.stringify(row), headers: tag ? { 'if-match': tag } : {} });
+// X-Tag names the version that was read; a save is refused (412) when somebody saved in between
+const at = (id, kind = 'u') => `${DB}?${kind}=${id}`;
+async function fetchRow(id, kind) { const r = await fetch(at(id, kind), { cache: 'no-store' }); if (!r.ok || !r.headers.get('X-Tag')) throw new Error('server ' + r.status); return { row: await r.json(), tag: r.headers.get('X-Tag') }; }
+// base64, so a firewall on the hosting never mistakes somebody's essay for an attack
+const b64 = t => { let o = ''; new TextEncoder().encode(t).forEach(x => o += String.fromCharCode(x)); return btoa(o); };
+const putRow = (id, row, tag, kind) => fetch(at(id, kind), { method: 'POST', body: b64(JSON.stringify(row)), headers: { 'X-If-Tag': tag, 'Content-Type': 'text/plain' } });
 const readKey = k => JSON.parse(localStorage.getItem(k) || 'null');
 
 let syncing = null, again = false, soon = null, syncState = '';
@@ -70,14 +73,13 @@ const syncSoon = () => { if (ME && !soon) soon = setTimeout(() => { soon = null;
 
 async function login(name, user, pin, take) {
   const u = cleanUser(user), id = await secretId(u, name, pin), me = { u, n: name.trim().replace(/\s+/g, ' '), id };
-  const { row } = await fetchRow(id);
+  const { row, tag } = await fetchRow(id);
   if (!row) {                          // no such portal: a new person, or something was typed wrong
-    const t = `${DB}/taken/${await sha(u)}.json`, r = await fetch(t, { headers: { 'X-Firebase-ETag': 'true' }, cache: 'no-store' });
-    if (!r.ok) throw new Error('server ' + r.status);
+    const uid = await sha(u), used = await fetchRow(uid, 'taken');
     const no = 'এই username আগে থেকেই আছে, কিন্তু নাম বা PIN মিলছে না। তোমার হলে ঠিক করে লেখো, নাহলে অন্য username নাও।';
-    if (await r.json()) return no;
-    const p = await putRow(id, { d: '{}', t: Date.now() }); if (!p.ok) throw new Error('server ' + p.status);
-    const c = await fetch(t, { method: 'PUT', body: 'true', headers: r.headers.get('ETag') ? { 'if-match': r.headers.get('ETag') } : {} });
+    if (used.row) return no;
+    const p = await putRow(id, { d: '{}', t: Date.now() }, tag); if (!p.ok) throw new Error('server ' + p.status);
+    const c = await putRow(uid, true, used.tag, 'taken');
     if (c.status === 412) return no; if (!c.ok) throw new Error('server ' + c.status);
   }
   const guest = localStorage.getItem(GUEST);
