@@ -63,11 +63,21 @@ async function syncOnce() {
   }
   throw new Error('busy');
 }
+// one account finished Listening Day 1 before logins existed: put it back there, once
+const DAY1 = 'bdc51850398ae1509669e338ed5b674a248b93e2ba6b9b6634ba246fe96b5f06';
+async function restoreDay1() {
+  if (!ME || ROOT.day1 || await sha(ME.u) !== DAY1 || !ME) return;
+  load(); if (ROOT.day1) return;
+  const l = ROOT.l, n = l.ppd;
+  LISTEN.slice(0, PART * n).forEach(w => { l.known[w.id] = 1; delete l.weak[w.id]; });
+  for (let i = 0; i < n; i++) { l.gp[i] = Math.max(l.gp[i] || 0, 93); if (i % 2) l.pr[i - 1] = Math.max(l.pr[i - 1] || 0, 93); }
+  l.dn[`${n}-1`] = 1; ROOT.day1 = 1; save(); refresh();
+}
 function sync() {
   if (!ME) return Promise.resolve();
   if (syncing) { again = true; return syncing; }
   clearTimeout(soon); soon = null; setSync('Save হচ্ছে…');
-  return syncing = syncOnce().then(() => setSync('✓ সব device এ save আছে')).catch(() => setSync('⚠️ Internet নেই, পরে save হবে'))
+  return syncing = syncOnce().then(() => { setSync('✓ সব device এ save আছে'); return restoreDay1(); }).catch(() => setSync('⚠️ Internet নেই, পরে save হবে'))
     .finally(() => { syncing = null; if (again) { again = false; syncSoon(); } });
 }
 const syncSoon = () => { if (ME && !soon) soon = setTimeout(() => { soon = null; sync(); }, 2500); };
