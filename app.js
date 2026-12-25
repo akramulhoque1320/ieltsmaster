@@ -607,7 +607,7 @@ async function unpackProgress(text) {
   const o = JSON.parse(new TextDecoder().decode(b));
   if (!Array.isArray(o.c) || o.c.length !== 3) throw new Error('not progress');
   const num = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, n]) => /^\d+$/.test(k) && n > 0 && n <= 100 && +k < max).map(([k, n]) => [k, +n]));
-  const R = o.r || {}, ids = new Set(['boss', ...GRAMMAR.flatMap(t => topicSteps(t).flatMap(x => [x.id, x.id + 'B'])), ...READING.map(x => x.id)]), sk = k => SKILLS.some(x => x.id === k), only = (x, f) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => f(k, v)));
+  const R = o.r || {}, ids = new Set(['boss', ...GRAMMAR.flatMap(t => topicSteps(t).flatMap(x => [x.id, x.id + 'B'])), ...READING.map(x => x.id), ...EXAM_IDS]), sk = k => SKILLS.some(x => x.id === k), only = (x, f) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => f(k, v)));
   return { r: { gp: only(R.gp, (k, n) => ids.has(k) && n > 0 && n <= 100), tx: only(R.tx, (k, x) => sk(k) && typeof x === 'string' && x.length <= 6000), dn: only(R.dn, (k, n) => sk(k) && n === 1), wk: only(R.wk, (k, n) => BY_ID[k] && n === 1) },
     sent: Object.fromEntries(Object.entries(o.s || {}).filter(([k, x]) => GRE[k] && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])),
     log: Object.fromEntries(Object.entries(o.log || {}).filter(([k, n]) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(k) && n > 0).map(([k, n]) => [k, +n])),
@@ -655,7 +655,7 @@ function ieltsView() {
     <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
     <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
   const road = roadNow(), g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
-  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${row(courseInfo('l'))}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
+  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${tileRow('#/x', '🎧', 'Listening Test', 'কথা শুনে উত্তর, পরীক্ষার মতো', '', pct(LTESTS.filter(t => best(t.id)).length, LTESTS.length))}${row(courseInfo('l')).replace('Listening</b>', 'Listening Spelling</b>')}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}</div>`;
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
@@ -681,6 +681,7 @@ function route(quiet) {
     if (c === 'road') return roadView();
     if (c === 'r') return grammarView(view, arg, arg2);
     if (c === 'p') return readingView(view, arg);
+    if (c === 'x') return listenView(view);
     if (c === 'w' || c === 's') return skillView(c, view);
     return menuView();
   }

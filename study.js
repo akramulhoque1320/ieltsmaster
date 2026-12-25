@@ -18,9 +18,9 @@ function readTopics(raw) {
 }
 const GRAMMAR = [...readTopics(BASICS_RAW), ...readTopics(GRAMMAR_RAW)];
 const READING = (() => { const out = []; let t;
-  for (const l of READING_RAW.split('\n')) {
+  for (const l of (READING_RAW + MORE_READING).split('\n')) {
     if (!l.trim()) continue;
-    if (l.startsWith('# ')) { const [id, name, level] = l.slice(2).split(' | '); out.push(t = { id, name, level, text: [], words: [], qs: [] }); }
+    if (l.startsWith('# ')) { const [id, name, level] = l.slice(2).split(' | '); out.push(t = { id, name, level, mock: level === 'পরীক্ষার মাপ', text: [], words: [], qs: [] }); }
     else if (l.startsWith('P ')) t.text.push(l.slice(2));
     else if (l.startsWith('W ')) t.words = l.slice(2).split(' ; ').map(x => x.split(' = '));
     else t.qs.push(qLine(l));
@@ -168,29 +168,28 @@ function grammarView(id, step, mode) {
 function readingView(id, start) {
   const t = READING.find(x => x.id === id);
   if (!t) {
-    $app.innerHTML = `<a href="#/ielts">← IELTS</a><h1>📖 Reading</h1>
-      <div class="card bn"><b>যেভাবে করবে</b><ol class="tips"><li>আগে প্রশ্ন পড়ো, তারপর passage এ উত্তর খোঁজো।</li><li>প্রশ্নে passage এর শব্দ হুবহু থাকে না, synonym থাকে।</li><li><b>FALSE</b> = লেখা উল্টো বলছে। <b>NOT GIVEN</b> = লেখায় কথাটাই নেই।</li></ol></div>
-      <div class="tiles" style="margin-top:12px">${READING.map((t, i) => tileRow(`#/p/${t.id}`, `${i + 1}`, t.name, `${t.level} · ${t.qs.length}টা প্রশ্ন`, best(t.id) ? `✅ ${best(t.id)}%` : 'পড়ো', best(t.id) || 0)).join('')}</div>`;
-    return;
+    return readingHub();
   }
-  const text = t.text.map(p => `<p>${esc(p)}</p>`).join('');
+  const text = passageHTML(t);
+  if (start && t.mock) return readingExam(t);
   if (start) return studyQuiz({ title: t.name, back: `#/p/${t.id}`, qs: t.qs, top: `<details class="card passage" open><summary>${esc(t.name)}</summary>${text}</details>`, onPass: p => setBest(t.id, p), next: () => (x => x && { name: x.name, href: `#/p/${x.id}` })(READING.find(x => !best(x.id))) });
   $app.innerHTML = `<a href="#/p">← Reading</a><h1>${esc(t.name)}</h1><div class="card passage">${text}</div>
     <h2 class="bn">কঠিন শব্দ</h2><div class="card bn">${t.words.map(([a, b]) => `<b>${esc(a)}</b>: ${esc(b)}`).join('<br>')}</div>
-    <div class="btns"><a class="btn pri bn" href="#/p/${t.id}/go">প্রশ্ন শুরু করো (${t.qs.length}টা) →</a></div>`;
+    <div class="btns"><a class="btn pri bn" href="#/p/${t.id}/go">${t.mock ? `পরীক্ষা শুরু করো (${t.qs.length}টা, ২০ মিনিট)` : `প্রশ্ন শুরু করো (${t.qs.length}টা)`} →</a></div>`;
 }
 
 const wordsIn = s => (s.match(/[A-Za-z0-9'’%-]+/g) || []).length;
 function skillView(kind, id) {               // kind 'w' writing, 's' speaking
   const mine = SKILLS.filter(x => x.id[0] === kind), t = mine.find(x => x.id === id), title = kind === 'w' ? '📝 Writing' : '🗣️ Speaking';
-  if (!t) { $app.innerHTML = `<a href="#/ielts">← IELTS</a><h1>${title}</h1><div class="tiles">${mine.map(x => tileRow(`#/${kind}/${x.id}`, x.icon, x.name, x.min ? `কমপক্ষে ${x.min} শব্দ` : 'জোরে বলে practice', ROOT.r.dn[x.id] ? '✅ শেষ' : 'শুরু করো', ROOT.r.dn[x.id] ? 100 : 0)).join('')}</div>`; return; }
+  if (!t) return skillHub(kind);
   const lines = s => esc(s).replace(/\n/g, '<br>');
   $app.innerHTML = `<a href="#/${kind}">← ${title}</a><h1 class="bn">${t.icon} ${t.name}</h1>
-    <div class="card"><b>${lines(t.task)}</b></div>
+    ${t.min ? `<div class="card"><b>${lines(t.task)}</b></div>${barChart(t.bars)}` : `<div class="card asks">${t.task.split('\n').map((x, i) => `<div><b>${esc(x)}</b><button data-ask="${i}" aria-label="প্রশ্ন শোনো">🔊</button></div>`).join('')}</div>`}
     <h2 class="bn">যেভাবে করবে</h2><div class="card bn"><ol class="tips" style="margin:0">${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
     <h2 class="bn">কাজের বাক্য</h2><div class="card">${t.use.map(esc).join('<br>')}</div>
     <h2 class="bn">${t.min ? 'এবার নিজে লেখো' : 'এবার নিজে বলো'}</h2>
-    <textarea id="own" rows="${t.min ? 12 : 4}" aria-label="তোমার লেখা" placeholder="${t.min ? 'এখানে English এ লেখো' : 'চাইলে এখানে point লিখে নাও, তারপর জোরে বলো'}">${esc(ROOT.r.tx[t.id] || '')}</textarea><p class="mut bn" id="cnt" style="margin:4px 0 12px"></p>
+    ${t.min ? `<div class="btns tools"><button class="bn" id="clk">⏱ ${t.min > 200 ? 40 : t.min > 100 ? 20 : 10} মিনিটের ঘড়ি</button></div>` : `<div class="btns tools"><button class="bn" id="prep">⏱ ১ মিনিট ভাবো</button><button class="pri bn" id="rec">🎙️ Record করো</button></div><audio id="aud" controls hidden></audio><p class="mut bn" id="rnote" style="margin:6px 0"></p>`}
+    <textarea id="own" rows="${t.min ? 12 : 4}" aria-label="তোমার লেখা" placeholder="${t.min ? 'এখানে English এ লেখো' : 'চাইলে এখানে point লিখে নাও, তারপর জোরে বলো'}">${esc(ROOT.r.tx[t.id] || '')}</textarea><p class="mut bn" id="cnt" style="margin:4px 0 12px"></p>${t.min ? '<div class="btns"><button class="bn" id="wck">🔍 আমার লেখা check করো</button></div><div id="wres" aria-live="polite"></div>' : ''}
     <details class="fold"><summary class="bn">নমুনা উত্তর দেখো (আগে নিজে চেষ্টা করো)</summary><p>${lines(t.model)}</p><button id="say">🔊 শোনো</button></details>
     <h2 class="bn">নিজে মিলিয়ে দেখো</h2><div class="card bn">${t.check.map(x => `<label class="chk"><input type="checkbox" ${ROOT.r.dn[t.id] ? 'checked' : ''}> ${esc(x)}</label>`).join('')}
       <div class="btns"><button class="pri" id="done">✓ শেষ করেছি</button></div><p id="msg" aria-live="polite" style="margin:0">${ROOT.r.dn[t.id] ? '✅ এটা শেষ' : ''}</p></div>`;
@@ -198,6 +197,8 @@ function skillView(kind, id) {               // kind 'w' writing, 's' speaking
   let wait; own.oninput = () => { cnt(); clearTimeout(wait); wait = setTimeout(keep, 500); };
   const keep = () => { clearTimeout(wait); const v = own.value.slice(0, 6000); if ((ROOT.r.tx[t.id] || '') === v) return; if (v.trim()) ROOT.r.tx[t.id] = v; else delete ROOT.r.tx[t.id]; save(); };
   own.onblur = keep; cnt();
+  if (t.min) { clock(el('clk'), (t.min > 200 ? 40 : t.min > 100 ? 20 : 10) * 60, 'সময়'); el('wck').onclick = () => { keep(); el('wres').innerHTML = own.value.trim() ? checkHTML(checkWriting(own.value, t)) : '<p class="bn">আগে কিছু লেখো।</p>'; }; }
+  else { clock(el('prep'), 60, 'ভাবার সময়'); recorder(el('rec'), el('aud'), el('rnote')); $app.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => speak(t.task.split('\n')[b.dataset.ask], .95)); }
   el('say').onclick = () => speak(t.model.replace(/\n+/g, ' '));
   el('done').onclick = () => { keep();
     if (cnt() < t.min) { el('msg').textContent = `আরও ${t.min - cnt()}টা শব্দ লেখো।`; return; }
@@ -210,23 +211,24 @@ function skillView(kind, id) {               // kind 'w' writing, 's' speaking
 const ROAD = [
   { name: 'ভিত্তি', band: '০ থেকে ৪', g: ['base', 'art', 'tense'], v: .2, l: 0, p: [], k: ['w0'] },
   { name: 'গড়ে তোলা', band: '৪ থেকে ৫', g: ['prep', 'sva', 'degree'], v: .5, l: .3, p: ['r1', 'r2'], k: ['s1'] },
-  { name: 'IELTS দক্ষতা', band: '৫ থেকে ৬', g: ['voice', 'sent', 'cond', 'narr'], v: .8, l: .65, p: ['r3', 'r4'], k: ['w1', 'w2', 's2'] },
-  { name: 'পরীক্ষার প্রস্তুতি', band: '৬ থেকে ৬.৫', g: [], v: 1, l: 1, p: ['r5', 'r6'], k: ['w3', 's3'], boss: 1 },
+  { name: 'IELTS দক্ষতা', band: '৫ থেকে ৬', g: ['voice', 'sent', 'cond', 'narr'], v: .8, l: .65, p: ['r3', 'r4'], x: 1, k: ['w1', 's4', 'w4', 's2', 'w5', 's5', 'w2'] },
+  { name: 'পরীক্ষার প্রস্তুতি', band: '৬ থেকে ৬.৫', g: [], v: 1, l: 1, p: ['r5', 'r6', 'r7', 'r8', 'r9'], x: 2, k: ['w6', 'w3', 's6', 'w7', 's3', 'w8', 's7', 'w9', 's8'], boss: 1 },
 ];
 function roadItems(s) {
   const out = [], course = (c, share, icon, name) => { if (!share) return; const x = courseInfo(c), need = Math.round(x.days * share); out.push({ icon, name: `${name}: Day ${need} পর্যন্ত`, sub: `${Math.min(x.done, need)}/${need} day`, done: x.done >= need, href: x.done >= need ? `#/${c}` : x.task.href, next: `${name} ${x.task.name}`, p: Math.min(1, x.done / need) }); };
   s.g.forEach(id => { const t = GRAMMAR.find(x => x.id === id), st = topicSteps(t), n = st.filter(x => x.done).length; out.push({ icon: t.icon, name: `Grammar: ${t.name}`, sub: `${n}/${st.length} ধাপ`, done: topicDone(t), href: `#/r/${id}`, next: `Grammar: ${t.name}`, p: n / st.length, kind: 'g' }); });
   if (s.boss) out.push({ icon: '👑', name: 'Grammar Boss Test', sub: 'সব grammar মিলিয়ে', done: !!best('boss'), href: '#/r/boss', next: 'Grammar Boss Test', p: best('boss') ? 1 : 0, kind: 'g' });
   course('v', s.v, '📚', 'Vocab'); course('l', s.l, '🎧', 'Listening');
-  s.p.forEach(id => { const t = READING.find(x => x.id === id); out.push({ icon: '📖', name: `Reading: ${t.name}`, sub: t.level, done: !!best(id), href: `#/p/${id}`, next: `Reading: ${t.name}`, p: best(id) ? 1 : 0, kind: 'k' }); });
+  s.p.forEach(id => { const t = READING.find(x => x.id === id); out.push({ icon: '📖', name: `Reading: ${t.name}`, sub: t.level, done: !!best(id), href: `#/p/${id}`, next: `Reading: ${t.name}`, p: best(id) ? 1 : 0, kind: 'p' }); });
+  LTESTS.filter(t => t.test === s.x).forEach(t => out.push({ icon: '🎧', name: `Listening Test ${t.test}, Section ${t.part}`, sub: t.name, done: !!best(t.id), href: `#/x/${t.id}`, next: `Listening Test: ${t.name}`, p: best(t.id) ? 1 : 0, kind: 'x' }));
   s.k.forEach(id => { const t = SKILLS.find(x => x.id === id); out.push({ icon: t.icon, name: t.name, sub: t.min ? `${t.min}+ শব্দ` : 'বলে practice', done: !!ROOT.r.dn[id], href: `#/${id[0]}/${id}`, next: t.name, p: ROOT.r.dn[id] ? 1 : 0, kind: 'k' }); });
   return out;
 }
 function roadNow() {
   const st = ROAD.map(s => ({ ...s, items: roadItems(s) })), at = st.findIndex(s => s.items.some(x => !x.done));
   const all = st.flatMap(s => s.items), p = Math.floor(all.reduce((n, x) => n + x.p, 0) / all.length * 100);
-  // today: vocab, listening, then one grammar topic and one skill of the current stage
-  const now = at < 0 ? [] : st[at].items.filter(x => !x.done), today = [...now.filter(x => !x.kind), ...['g', 'k'].map(k => now.find(x => x.kind === k)).filter(Boolean)];
+  // today: vocab, listening, then one of grammar, reading, listening test and writing / speaking of the current stage
+  const now = at < 0 ? [] : st[at].items.filter(x => !x.done), today = [...now.filter(x => !x.kind), ...['g', 'p', 'x', 'k'].map(k => now.find(x => x.kind === k)).filter(Boolean)];
   return { st, at, p, today };
 }
 function roadView() {
