@@ -1,9 +1,15 @@
 // ---------- state ----------
 const KEY = 'vocab20-state';
 const fresh = () => ({ known: {}, weak: {}, gp: {}, pr: {}, dn: {}, ppd: 4 });
-const ROOT = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); // vocab progress sits at the top level
-ROOT.l = Object.assign(fresh(), ROOT.l);                                           // listening progress
-ROOT.g = Object.assign(fresh(), { sent: {} }, ROOT.g);                              // GRE progress and the user's own sentences
+const ROOT = {};                       // vocab progress sits at the top level, ROOT.l is listening, ROOT.g is GRE with the user's own sentences
+// read what is stored into the same objects. Done again on every page change, so a second open tab never saves old progress over new
+function load() {
+  const d = JSON.parse(localStorage.getItem(KEY) || '{}'), put = (o, x) => { for (const k in o) if (k !== 'l' && k !== 'g') delete o[k]; const { l, g, ...rest } = x; return Object.assign(o, rest); };
+  put(ROOT, { ...fresh(), ...d });
+  ROOT.l = put(ROOT.l || {}, { ...fresh(), ...d.l });
+  ROOT.g = put(ROOT.g || {}, { ...fresh(), sent: {}, ...d.g });
+}
+load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(ROOT));
 const COURSES = { v: { name: 'Vocab', words: VOCAB, st: ROOT }, l: { name: 'Listening', words: LISTEN, st: ROOT.l }, g: { name: 'Vocab', words: GRE, st: ROOT.g } };
 let S = ROOT, WORDS = VOCAB, H = '#/v', LIS = false, GR = false; // current course: progress, words, link prefix, is it listening / GRE
@@ -569,8 +575,69 @@ function menuView() {
     <h2 class="bn">কোনটা practice করবে?</h2>
     <div class="tiles">
       <a class="tile" href="#/ielts"><span class="ti">🎓</span><div><b>IELTS</b><small>Vocab ${a.p}% · Listening ${b.p}%</small></div><span class="ar">→</span></a>
-      <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>`;
+      <a class="tile" data-c="g" href="#/g"><span class="ti">📘</span><div><b>GRE</b><small>${g.total} word · ${g.p}%</small></div><span class="ar">→</span></a></div>
+    <p class="bn" style="margin-top:22px"><a href="#/move">📱 অন্য ফোন বা কম্পিউটারে progress নাও →</a></p>`;
   countUp();
+}
+
+// ---------- carry progress to another device ----------
+// progress as short text: JSON, deflated where the browser can, in letters that are safe in a link
+const MOVE_KEYS = ['v', 'l', 'g'];
+const gaps = o => { let p = -1; return Object.keys(o).map(Number).sort((a, b) => a - b).map(x => { const d = x - p; p = x; return d; }); };
+const ungaps = a => { let p = -1; return a.map(d => p += d); };
+const viaStream = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
+async function packProgress() {
+  const o = { c: MOVE_KEYS.map(k => { const t = COURSES[k].st; return [gaps(t.known), gaps(t.weak), t.gp, t.pr, Object.keys(t.dn), t.ppd]; }), s: ROOT.g.sent, log: ROOT.log || {} };
+  let b = new TextEncoder().encode(JSON.stringify(o)), z = '0';
+  if (window.CompressionStream) { b = await viaStream(b, CompressionStream); z = '1'; }
+  let t = ''; b.forEach(x => t += String.fromCharCode(x));
+  return z + btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function unpackProgress(text) {
+  const t = text.trim().replace(/^.*#\/move\//s, '').replace(/\s+/g, '');
+  let b = Uint8Array.from(atob(t.slice(1).replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+  if (t[0] === '1') b = await viaStream(b, DecompressionStream);
+  const o = JSON.parse(new TextDecoder().decode(b));
+  if (!Array.isArray(o.c) || o.c.length !== 3) throw new Error('not progress');
+  const num = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, n]) => /^\d+$/.test(k) && n > 0 && n <= 100 && +k < max).map(([k, n]) => [k, +n]));
+  return { sent: Object.fromEntries(Object.entries(o.s || {}).filter(([k, x]) => GRE[k] && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])),
+    log: Object.fromEntries(Object.entries(o.log || {}).filter(([k, n]) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(k) && n > 0).map(([k, n]) => [k, +n])),
+    c: o.c.map(([k, w, gp, pr, dn, ppd], i) => { const W = COURSES[MOVE_KEYS[i]].words, ok = a => ungaps(a).filter(x => W[x]); return { known: ok(k), weak: ok(w), gp: num(gp, W.length), pr: num(pr, W.length), dn: dn.filter(x => /^[34]-\d+$/.test(x)), ppd: ppd === 3 ? 3 : 4 }; }) };
+}
+// only adds: nothing that was done on this device is taken away
+function mergeProgress(o) {
+  load();
+  o.c.forEach((x, i) => {
+    const t = COURSES[MOVE_KEYS[i]].st, max = (a, b) => { for (const k in b) a[k] = Math.max(a[k] || 0, b[k]); };
+    if (!Object.keys(t.gp).length && !Object.keys(t.dn).length) t.ppd = x.ppd;
+    x.known.forEach(k => { if (!t.weak[k]) t.known[k] = 1; }); x.weak.forEach(k => { if (!t.known[k]) t.weak[k] = 1; });
+    max(t.gp, x.gp); max(t.pr, x.pr); x.dn.forEach(k => t.dn[k] = 1);
+  });
+  ROOT.g.sent = { ...o.sent, ...ROOT.g.sent };
+  ROOT.log = ROOT.log || {}; for (const k in o.log) ROOT.log[k] = Math.max(ROOT.log[k] || 0, o.log[k]);
+  save();
+}
+function moveView(code) {
+  $app.innerHTML = `<a href="#/">← Home</a><h1 class="bn">📱 অন্য device এ progress নাও</h1>
+    <p class="mut bn">Progress যে device এ পড়ো শুধু সেখানেই save থাকে। নিচের মতো করে অন্যটায় নিয়ে যাও।</p>
+    <div class="card bn"><b>১. যেখানে পড়েছ সেখানে</b><p class="mut" style="margin:4px 0">Code টা copy করে নিজেকে পাঠাও (WhatsApp, Messenger, email)।</p>
+      <button class="pri" id="mvcopy">Code copy করো</button> <span id="mvmsg" aria-live="polite"></span></div>
+    <div class="card bn" style="margin-top:12px"><b>২. যেখানে আনতে চাও সেখানে</b><p class="mut" style="margin:4px 0">এই একই page খুলে code টা এখানে paste করো।</p>
+      <form class="own" id="mvform" style="margin:0;max-width:none"><div><input id="mvin" type="text" autocomplete="off" aria-label="Code" placeholder="Code paste করো" value="${esc(code || '')}"><button class="pri">যোগ করো</button></div><p id="mvres" aria-live="polite">${code ? 'Code এসে গেছে। “যোগ করো” চাপো।' : ''}</p></form>
+      <span class="mut" style="font-size:13px">এখানকার আগের progress মুছবে না, শুধু নতুনটা যোগ হবে।</span></div>`;
+  const el = x => document.getElementById(x);
+  el('mvcopy').onclick = async () => {
+    const link = location.href.split('#')[0] + '#/move/' + await packProgress();
+    try { await navigator.clipboard.writeText(link); el('mvmsg').textContent = '✓ Copy হয়েছে'; }
+    catch (e) { el('mvin').value = link; el('mvin').select(); el('mvmsg').textContent = 'নিচের box থেকে copy করে নাও'; }
+  };
+  el('mvform').onsubmit = async e => {
+    e.preventDefault(); let o;
+    try { o = await unpackProgress(el('mvin').value); } catch (x) { el('mvres').textContent = 'Code টা ঠিক নেই। পুরোটা copy হয়েছে কিনা দেখো।'; return; }
+    mergeProgress(o);
+    const n = c => { useCourse(c); return `${daysDone()} day, ${Object.keys(S.gp).length} part`; };
+    el('mvres').innerHTML = `✓ যোগ হয়েছে। IELTS Vocab: ${n('v')} · Listening: ${n('l')} · GRE: ${n('g')}। <a href="#/">Home এ যাও →</a>`;
+  };
 }
 function ieltsView() {
   const row = x => `<a class="tile big" data-c="${x.c}" href="#/${x.c}">${ring(x.p, `<span class="ti">${x.icon}</span>`, 'sm')}
@@ -587,10 +654,12 @@ function setNav(c, view) {
 
 // ---------- router ----------
 function route() {
+  load();
   const seg = (location.hash || '#/').split('/').slice(1);
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
   window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
   const [c, view, arg, arg2] = seg;
+  if (c === 'move') { setNav('', ''); return moveView(seg.slice(1).join('/')); }
   if (!COURSES[c]) { setNav('', ''); return c === 'ielts' ? ieltsView() : menuView(); }
   useCourse(c); setNav(c, view); if (ROOT.last !== c) { ROOT.last = c; save(); }
   if (view === 'day' && +arg >= 1 && +arg <= TOTAL_DAYS) return +arg2 ? (location.hash = `${H}/part/${arg}/${arg2}`) : dayView(+arg);
@@ -602,4 +671,9 @@ function route() {
   home();
 }
 addEventListener('hashchange', route);
+// another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
+const refresh = () => { load(); const [c, view] = (location.hash || '#/').split('/').slice(1); if (c !== 'move' && (!view || view === 'day')) { const y = scrollY; route(); window.scrollTo(0, y); } };
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+addEventListener('pageshow', e => { if (e.persisted) refresh(); });
 route();
