@@ -33,7 +33,7 @@ function crowd() {
 let crowdFor = 0;
 addEventListener('resize', () => { const x = document.getElementById('gbg'); if (x && innerWidth !== crowdFor) { crowdFor = innerWidth; x.innerHTML = crowd(); } });
 function stage(on) {
-  document.body.classList.toggle('gaming', on); document.body.classList.remove('cheer');
+  document.body.classList.toggle('gaming', on); document.body.classList.remove('cheer', 'playing');
   let x = document.getElementById('gbg'); if (!on) return x && x.remove();
   if (!x) { x = document.createElement('div'); x.id = 'gbg'; crowdFor = innerWidth; x.innerHTML = crowd(); document.body.prepend(x); }
 }
@@ -112,7 +112,7 @@ function gameRoom(k) {
   async function poll() {
     if (!here() || busy) return; busy = true;
     try { const x = await gameCall('', k); busy = false; if (here()) take(x); }
-    catch (e) { busy = false; if (!here()) return; if (e.code === 404 || e.code === 403) { sit({ n: seat().n }); return playView(k); } fails++;
+    catch (e) { busy = false; if (!here()) return; if (e.code === 404 || e.code === 403) { sit({ n: seat().n }); document.body.classList.remove('playing'); return playView(k); } fails++;
       if (e.gate && fails > 2 && Date.now() - (+sessionStorage.getItem('gate') || 0) > 60000) { sessionStorage.setItem('gate', Date.now()); return location.reload(); }   // only a page load can pass that check; the room opens again by itself
       const n = el('gnet'); if (n && fails > 1) n.textContent = '⚠️ Internet দেখো, আবার চেষ্টা হচ্ছে…'; next(1500); }
   }
@@ -152,6 +152,7 @@ function gameRoom(k) {
   }
   function paint() {
     if (g.st === 'show' || g.st === 'end') keepPts(g);
+    document.body.classList.toggle('playing', g.st !== 'lobby' && g.st !== 'end');   // while playing the page stands still under the finger
     const real = [sum(0), sum(1), mySum()], won = g.st === 'end' || (g.st === 'show' && g.pick === g.q.a), at0 = phase, now = Object.fromEntries(g.ps.map(p => [p.n, p.s]));
     if (g.st !== 'show') { shown = real; old = now; document.body.classList.toggle('cheer', won); }   // the crowd jumps
     else setTimeout(() => { if (!here() || phase !== at0) return; $app.querySelectorAll('.gteams strong').forEach((x, t) => { if (real[t] !== shown[t]) { x.textContent = pts(real[t]); x.classList.add('gup'); } }); $app.querySelectorAll('.gteams em').forEach((x, t) => { x.innerHTML = names(t); }); el('gmine').textContent = pts(real[2]); shown = real; old = now; document.body.classList.toggle('cheer', won); }, REVEAL);

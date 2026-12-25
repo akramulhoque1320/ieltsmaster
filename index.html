@@ -17,7 +17,7 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
 <header class="top">
@@ -39,22 +39,22 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
   <a href="#/v/quiz/all" data-v="quiz/all"><span>📝</span>Quiz</a>
 </nav>
 <footer>Progress is saved on this device. <a href="#/move">Move it to another</a></footer>
-<script src="data.js?v=40"></script>
-<script src="syn_bn.js?v=40"></script>
-<script src="listening.js?v=40"></script>
-<script src="gre.js?v=40"></script>
-<script src="basics.js?v=40"></script>
-<script src="grammar.js?v=40"></script>
-<script src="skills.js?v=40"></script>
-<script src="exams.js?v=40"></script>
-<script src="study.js?v=40"></script>
-<script src="boss.js?v=40"></script>
-<script src="units.js?v=40"></script>
-<script src="frames.js?v=40"></script>
-<script src="exam.js?v=40"></script>
-<script src="account.js?v=40"></script>
-<script src="play.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="data.js?v=41"></script>
+<script src="syn_bn.js?v=41"></script>
+<script src="listening.js?v=41"></script>
+<script src="gre.js?v=41"></script>
+<script src="basics.js?v=41"></script>
+<script src="grammar.js?v=41"></script>
+<script src="skills.js?v=41"></script>
+<script src="exams.js?v=41"></script>
+<script src="study.js?v=41"></script>
+<script src="boss.js?v=41"></script>
+<script src="units.js?v=41"></script>
+<script src="frames.js?v=41"></script>
+<script src="exam.js?v=41"></script>
+<script src="account.js?v=41"></script>
+<script src="play.js?v=41"></script>
+<script src="app.js?v=41"></script>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(AT + 'sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
