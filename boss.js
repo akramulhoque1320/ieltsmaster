@@ -65,14 +65,16 @@ If I am you, I would go. => If I were you, I would go. => কাল্পনি�
 If you heat ice, it would melt. => If you heat ice, it melts. => সত্য ঘটনা, দুই পাশে V1।
 I will help if you will ask. => I will help if you ask. => if পাশে V1।
 If I had knew, I would have told you. => If I had known, I would have told you. => had এর পরে V3।`,
-sent: `Although he is poor, but he is happy. => Although he is poor, he is happy. => although আর but একসাথে নয়।
-Because it was late, so we left. => Because it was late, we left. => because আর so একসাথে নয়।
-Despite he was ill, he came. => Although he was ill, he came. => despite এর পরে noun লাগে।
-The man which called is here. => The man who called is here. => মানুষ বোঝাতে who।
-I was tired, I slept. => I was tired, so I slept. => শুধু comma দিয়ে দুই sentence জোড়া যায় না।
-Because of it rained, we stayed. => Because it rained, we stayed. => because of এর পরে noun, sentence নয়।
-He is too weak that he cannot walk. => He is so weak that he cannot walk. => so...that।
-In spite the rain, we went. => In spite of the rain, we went. => in spite of একসাথে।`,
+sent: `Although the scheme was expensive, but it reduced crime significantly. => Although the scheme was expensive, it reduced crime significantly. => although আর but একসাথে নয়।
+Because the population is ageing, so healthcare costs are rising. => Because the population is ageing, healthcare costs are rising. => because আর so একসাথে নয়।
+Despite the evidence is clear, many people deny climate change. => Although the evidence is clear, many people deny climate change. = Though the evidence is clear, many people deny climate change. => despite এর পরে noun লাগে, sentence নয়।
+Scientists which study the ocean are deeply concerned. => Scientists who study the ocean are deeply concerned. => মানুষ বোঝাতে who।
+Fuel prices rose sharply, many drivers switched to public transport. => Fuel prices rose sharply, so many drivers switched to public transport. => শুধু comma দিয়ে দুই sentence জোড়া যায় না।
+Because of the roads were flooded, the schools remained closed. => Because the roads were flooded, the schools remained closed. => because of এর পরে noun, sentence নয়।
+The lecture was too complicated that nobody could follow it. => The lecture was so complicated that nobody could follow it. => so + adjective + that।
+In spite the economic crisis, the company increased its profits. => In spite of the economic crisis, the company increased its profits. => in spite of একসাথে।
+Unless governments do not act now, sea levels will continue to rise. => Unless governments act now, sea levels will continue to rise. => unless এ না আগে থেকেই আছে।
+Children who their parents read to them learn faster. => Children whose parents read to them learn faster. => যাদের = whose।`,
 degree: `He is more taller than me. => He is taller than me. => more আর -er একসাথে নয়।
 This is the most easiest way. => This is the easiest way. => most আর -est একসাথে নয়।
 She is senior than me. => She is senior to me. => senior, junior, prefer এর পরে to।

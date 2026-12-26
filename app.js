@@ -43,7 +43,7 @@ const dayParts = d => { const ws = dayWords(d), out = []; for (let i = 0; i < ws
 const gid = ws => ws[0].id / PART;     // global part number, stable whatever the day size
 const passed = ws => S.gp[gid(ws)];
 const isDone = d => !!S.dn[`${S.ppd}-${d}`];
-const dayOpen = d => d === 1 || isDone(d - 1);
+const dayOpen = d => ALL_OPEN || d === 1 || isDone(d - 1);
 // what has to be passed in a day, in order. Listening also has a 30-mark test after every two parts
 function daySteps(d) {
   const parts = dayParts(d), out = [];
@@ -51,7 +51,7 @@ function daySteps(d) {
     out.push({ n: i + 1, ws, done: !!passed(ws), name: `Part ${i + 1}`, href: `${H}/part/${d}/${i + 1}` });
     if (LIS && !REVISION[d] && i % 2) out.push({ pair: (i + 1) / 2, ws: [...parts[i - 1], ...ws], done: !!S.pr[gid(parts[i - 1])], name: `Part ${i} + ${i + 1} Test`, href: `${H}/quiz/d${d}c${(i + 1) / 2}` });
   });
-  out.forEach((x, k) => x.open = x.done || k === 0 || out[k - 1].done);
+  out.forEach((x, k) => x.open = ALL_OPEN || x.done || k === 0 || out[k - 1].done);
   return out;
 }
 const pairMarks = ws => Math.min(30, ws.length * 2);
@@ -59,7 +59,7 @@ const halfMarks = ws => Math.min(50, ws.length * 2);
 // listening day test: two halves of up to 50 marks
 const dayHalves = d => { const ws = REVISION[d] ? shuffle(dayWords(d)).slice(0, 100) : dayWords(d), m = d && dayParts(d).length === 4 && !REVISION[d] ? 2 * PART : Math.ceil(ws.length / 2); return [ws.slice(0, m), ws.slice(m)]; };
 const dayMarks = d => LIS ? dayHalves(d).reduce((n, h) => n + halfMarks(h), 0) : REVISION[d] ? 40 : dayWords(d).length;
-const dayReady = d => isDone(d) || daySteps(d).every(x => x.done);
+const dayReady = d => ALL_OPEN || isDone(d) || daySteps(d).every(x => x.done);
 const partOpen = (d, n) => daySteps(d).find(x => x.n === n).open;
 
 // ---------- helpers ----------

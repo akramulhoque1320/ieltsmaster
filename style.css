@@ -424,3 +424,4 @@ body.playing .gplay>p{margin:8px 0}body.playing .gplay>p:empty{display:none}
 .hit{background:#ffe58a;border-radius:4px;box-shadow:0 0 0 3px #ffe58a}.where{margin:8px 0 0}
 @media (max-width:560px){.ch{grid-template-columns:1fr auto}.ch b{grid-column:1/-1}}
 .row>[data-say]{margin-left:auto}
+mark{background:#ffe58a;border-radius:3px;padding:0 2px}.turnp{margin:4px 0 6px}

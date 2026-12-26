@@ -19,7 +19,7 @@ const wordQs = s => shuffle(s.col).map(([en, bn], i) => { const back = i % 2, a 
 const paraQs = s => shuffle(s.par).map(([p, q]) => ({ k: 'm', q: `Passage এ আছে “${p}”। প্রশ্নে এটা কীভাবে লেখা থাকতে পারে?`, a: [q], opts: [q, ...pickFrom(s.par.map(x => x[1]), 3, q)], why: `${p} = ${q}` }));
 
 // an exam passage comes first against the clock, or its marks would say nothing. What was studied is open afterwards
-const examSeen = t => !t.mock || best(t.id) !== undefined || best(t.id + 'F') !== undefined;
+const examSeen = t => ALL_OPEN || !t.mock || best(t.id) !== undefined || best(t.id + 'F') !== undefined;
 function readSteps(t) {
   const s = STUDY[t.id], at = x => `#/p/${t.id}/${x}`, open = examSeen(t);
   const study = [

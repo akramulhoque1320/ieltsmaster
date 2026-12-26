@@ -176,37 +176,6 @@ If the {1:driver|captain|pilot} had been careful, the accident [would not have h
 You can {1:use my car|borrow the book|stay here|join us} [as long as] you {2:are careful|follow the rules}. || তুমি {2:সাবধান থাকলে|নিয়ম মানলে} {1:আমার গাড়ি ব্যবহার করতে|বইটি ধার নিতে|এখানে থাকতে|আমাদের সাথে যোগ দিতে} পারো। || unless ; although ; so that
 [Unless] we {1:act now|plant trees|save water|change our habits}, the problem will get worse. || আমরা {1:এখন কাজ না করলে|গাছ না লাগালে|পানি না বাঁচালে|অভ্যাস না বদলালে} সমস্যাটি আরও খারাপ হবে। || If ; As long as ; Provided that
 Bring an umbrella [in case] it {1:rains|snows}. || {1:বৃষ্টি হতে পারে|তুষার পড়তে পারে}, তাই ছাতা আনো। || unless ; although ; so
-# sent
-## A
-{1:Many children|Some workers|Most tourists|Few people} {2:walk to the centre|live near the river}. || {1:অনেক শিশু|কিছু শ্রমিক|অধিকাংশ পর্যটক|অল্প মানুষ} {2:হেঁটে কেন্দ্রে যায়|নদীর কাছে থাকে}। || TYPE Simple
-{1:The price fell|The shop closed|The road was wide}, {2:but nobody was happy|and people went home}. || {1:দাম কমল|দোকান বন্ধ হলো|রাস্তাটি চওড়া ছিল}, {2:কিন্তু কেউ খুশি ছিল না|আর মানুষ বাড়ি গেল}। || TYPE Compound
-{1:We stayed inside|The game stopped|They took a taxi} {2:because it was raining|when the storm began}. || {2:বৃষ্টি হচ্ছিল বলে|ঝড় শুরু হলে} {1:আমরা ভেতরে ছিলাম|খেলা থেমে গেল|তারা ট্যাক্সি নিল}। || TYPE Complex
-{1:Although it was late|If the bus is full|After the class ended}, {2:the shop was open|people had to wait}. || {1:যদিও দেরি হয়েছিল|বাস ভরা থাকলে|ক্লাস শেষ হওয়ার পর}, {2:দোকান খোলা ছিল|মানুষকে অপেক্ষা করতে হয়েছিল}। || TYPE Complex
-Despite the {1:rain|noise|cold|cost}, {2:the event was a success|many people came}. || {1:বৃষ্টি|শব্দ|ঠান্ডা|খরচ} সত্ত্বেও {2:অনুষ্ঠানটি সফল হয়েছিল|অনেক মানুষ এসেছিল}। || TYPE Simple
-{1:You can take the bus|We can meet here|She may call you}, {2:or you can wait|so do not worry}. || {1:বাস নিতে পারো|আমরা এখানে দেখা করতে পারি|সে তোমাকে ফোন করতে পারে}, {2:অথবা অপেক্ষা করতে পারো|তাই চিন্তা কোরো না}। || TYPE Compound
-People who {1:exercise|sleep well|eat fruit|read often} {2:feel better|live longer}. || যারা {1:ব্যায়াম করে|ভালো ঘুমায়|ফল খায়|প্রায়ই পড়ে} তারা {2:ভালো বোধ করে|বেশি দিন বাঁচে}। || TYPE Complex
-{1:Walking every day|Learning a language|Eating too much sugar|Working at night} {2:changes the body|affects the brain}. || {1:প্রতিদিন হাঁটা|ভাষা শেখা|বেশি চিনি খাওয়া|রাতে কাজ করা} {2:শরীর বদলে দেয়|মস্তিষ্কে প্রভাব ফেলে}। || TYPE Simple
-## B
-It was {1:cold|late|raining|dark}, [so] we {2:went home|stayed inside}. || {1:ঠান্ডা ছিল|দেরি হয়েছিল|বৃষ্টি হচ্ছিল|অন্ধকার ছিল}, তাই আমরা {2:বাড়ি গেলাম|ভেতরে থাকলাম}। || because ; although ; or
-The {1:hotel|room|flat|car} is small, [but] it is {2:comfortable|very clean}. || {1:হোটেলটি|ঘরটি|ফ্ল্যাটটি|গাড়িটি} ছোট, কিন্তু {2:আরামদায়ক|খুব পরিষ্কার}। || or ; because ; so that
-{1:Hurry|Study|Run|Start now}, [or] you will {2:be late|fail}. || {1:তাড়াতাড়ি করো|পড়ো|দৌড়াও|এখনই শুরু করো}, নাহলে তুমি {2:দেরি করবে|ব্যর্থ হবে}। || but ; because ; although
-Cars are {1:useful|fast|convenient}; [however], they {2:cause pollution|are expensive}. || গাড়ি {1:কাজের|দ্রুত|সুবিধাজনক}; তবে {2:দূষণ ঘটায়|ব্যয়বহুল}। || because ; although ; so that
-## C
-[Although=Though] {1:he was|she was|they were} {2:tired|ill}, {1:he|she|they} went to work. || {2:ক্লান্ত|অসুস্থ} হলেও {1:সে (ছেলে)|সে (মেয়ে)|তারা} কাজে গিয়েছিল। || Despite ; Because of ; But
-[Despite] the {1:rain|cold|noise|traffic}, we {2:arrived on time|enjoyed the day}. || {1:বৃষ্টি|ঠান্ডা|শব্দ|যানজট} সত্ত্বেও আমরা {2:সময়মতো পৌঁছেছি|দিনটা উপভোগ করেছি}। || Although ; Because ; However
-We were late [because of] the {1:rain|traffic|accident|storm|strike}. || {1:বৃষ্টির|যানজটের|দুর্ঘটনার|ঝড়ের|ধর্মঘটের} কারণে আমাদের দেরি হয়েছিল। || because ; although ; despite of
-The figure for {1:Italy|Japan|tea|men} rose, [while=whereas] the figure for {1:Spain|China|coffee|women} fell. || {1:ইতালির|জাপানের|চায়ের|পুরুষদের} সংখ্যা বেড়েছিল, অন্যদিকে {1:স্পেনের|চীনের|কফির|নারীদের} সংখ্যা কমেছিল। || because of ; despite ; unless
-## D
-The {1:man|woman|student|doctor} [who=that] {2:called|helped me|came late} is here. || যে {1:লোকটি|মহিলাটি|ছাত্রটি|ডাক্তারটি} {2:ফোন করেছিল|আমাকে সাহায্য করেছিল|দেরিতে এসেছিল} সে এখানে। || which ; where ; whose
-The {1:book|phone|car|film} [which=that] I {2:bought|liked|chose} was expensive. || যে {1:বইটি|ফোনটি|গাড়িটি|ছবিটি} আমি {2:কিনেছিলাম|পছন্দ করেছিলাম|বেছে নিয়েছিলাম} সেটি দামি ছিল। || who ; where ; whose
-This is the {1:town|school|house|village} [where] {2:I grew up|we met}. || এটি সেই {1:শহর|স্কুল|বাড়ি|গ্রাম} যেখানে {2:আমি বড় হয়েছি|আমাদের দেখা হয়েছিল}। || which ; who ; whose
-I met a {1:boy|girl|writer|farmer} [whose] {2:father is a pilot|house was destroyed}. || আমার এমন এক {1:ছেলের|মেয়ের|লেখকের|কৃষকের} সাথে দেখা হলো যার {2:বাবা পাইলট|বাড়ি ধ্বংস হয়েছিল}। || who ; which ; where
-## E
-He is [so] {1:weak|ill|tired|old} that he cannot {2:walk|work}. || সে এত {1:দুর্বল|অসুস্থ|ক্লান্ত|বৃদ্ধ} যে {2:হাঁটতে|কাজ করতে} পারে না। || too ; very ; such || Complex করো: He is too {1:weak|ill|tired|old} to {2:walk|work}.
-[Because of=Due to=Owing to] the {1:flood|storm|fire|strike}, the {2:match|show} was cancelled. || {1:বন্যার|ঝড়ের|আগুনের|ধর্মঘটের} কারণে {2:খেলা|অনুষ্ঠান} বাতিল হয়েছিল। || Because ; Although ; Despite of || Simple করো: There was a {1:flood|storm|fire|strike}, so the {2:match|show} was cancelled.
-[Seeing] the {1:police|dog|fire|tiger}, he {2:ran away|shouted}. || {1:পুলিশ|কুকুর|আগুন|বাঘ} দেখে সে {2:পালিয়ে গেল|চিৎকার করল}। || Saw ; See ; He saw || Simple করো: He saw the {1:police|dog|fire|tiger} and {2:ran away|shouted}.
-He worked hard [to] {1:win|succeed|earn more|pass the exam}. || সে {1:জিততে|সফল হতে|বেশি আয় করতে|পরীক্ষায় পাস করতে} কঠোর পরিশ্রম করেছিল। || for ; so ; that || Simple করো: He worked hard so that he could {1:win|succeed|earn more|pass the exam}.
-[Without] {1:working hard|practice|help|a plan}, you cannot {2:succeed|finish}. || {1:পরিশ্রম|অনুশীলন|সাহায্য|পরিকল্পনা} ছাড়া তুমি {2:সফল হতে|শেষ করতে} পারবে না। || Unless ; Although ; Because
 # degree
 ## A
 {1:Trains|Cars|Planes} are [faster] than {2:buses|bicycles|boats}. || {1:ট্রেন|গাড়ি|বিমান} {2:বাসের|সাইকেলের|নৌকার} চেয়ে দ্রুত। || fast ; more faster ; fastest
@@ -390,30 +359,6 @@ const MORE_RULES = `
 > even if = হলেও, only if = কেবল হলে => Even if it rains, we will go. => বৃষ্টি হলেও আমরা যাব।
 > otherwise = নাহলে, in case = হতে পারে ভেবে => Take a map in case you get lost. => পথ হারাতে পারো, মানচিত্র নাও।
 > But for + noun = না থাকলে => But for your help, I would have failed. => তোমার সাহায্য না পেলে ব্যর্থ হতাম।
-# sent
-## A
-> Phrase এ verb নেই, clause এ subject + verb আছে => in the morning / when he came => সকালে / যখন সে এলো
-> সংযোগ শব্দ দেখে চেনো: and/but/or/so/yet = Compound, because/although/if/when/who/that = Complex => I came because you called. => তুমি ডেকেছিলে তাই এসেছি।
-> দুটোই থাকলে Compound-Complex => I left because I was ill, but he stayed. => আমি অসুস্থ ছিলাম তাই চলে গেলাম, কিন্তু সে থাকল।
-## B
-> FANBOYS: for, and, nor, but, or, yet, so; আগে comma => It was late, yet nobody left. => দেরি হয়েছিল, তবু কেউ যায়নি।
-> however, therefore, moreover এর আগে full stop বা semicolon, পরে comma => It is cheap; therefore, it sells well. => সস্তা; তাই ভালো বিক্রি হয়।
-> both...and, either...or, not only...but also দুই পাশে একই গঠন => He is both kind and clever. => সে দয়ালু ও চালাক।
-## C
-> because + sentence, because of + noun; as, since = কারণ => Since it was late, we left. => দেরি হওয়ায় চলে গেলাম।
-> in spite of = despite + noun/V-ing => In spite of being ill, he came. => অসুস্থ হয়েও সে এলো।
-> so that = যাতে, so...that = এত...যে => I wrote it down so that I could remember it. => মনে রাখতে লিখে রেখেছি।
-> while, whereas = অন্যদিকে (Task 1 এ তুলনা) => Tea rose, whereas coffee fell. => চা বাড়ল, কফি কমল।
-## D
-> comma ছাড়া = কোনটা বোঝায়, comma সহ = বাড়তি তথ্য; comma থাকলে that নয় => My brother, who lives in Dhaka, is a doctor. => আমার ভাই, যে ঢাকায় থাকে, ডাক্তার।
-> object হলে who/which/that বাদ দেওয়া যায় => The book I bought is good. => যে বইটি কিনেছি তা ভালো।
-> whose = যার, when = যে সময়, why = যে কারণে => the day when we met => যেদিন আমাদের দেখা হয়
-> ছোট করা: who is living → living, which was built → built => the bridge built in 1900 => ১৯০০ সালে তৈরি সেতু
-## E
-> although ↔ despite ↔ but => Despite being poor, he is happy. / He is poor, but he is happy. => গরিব হলেও সে সুখী।
-> when/after ↔ V-ing / Having + V3 ↔ and => Having finished, he left. => শেষ করে সে চলে গেল।
-> if...not ↔ without + V-ing ↔ or => Work, or you will fail. => কাজ করো, নাহলে ব্যর্থ হবে।
-> who/which clause ↔ V-ing / with / adjective => a boy who has a hat / a boy with a hat => টুপি পরা ছেলে
 # degree
 ## A
 > এক শব্দাংশ: -er; শেষে y: -ier; ছোট স্বর + ব্যঞ্জন: শেষ অক্ষর দুইবার => big → bigger, happy → happier => বড়, সুখী
@@ -609,6 +554,7 @@ const letterOf = (t, k) => (t.id === 'prep' ? 'ABDEFG' : 'ABCDEFG')[k];
 const isIelts = q => /^(Listening|Reading|Writing|Text|Speaking)/.test(q.q) || q.k === 'a' || q.k === 't' || /^Listening/.test(q.why);
 // test 1 is in Bangla and English, test 2 only in the ways IELTS asks
 function unitTest(t, k, part, n) {
+  if (t.id === 'sent') return sentTest(k, part, n);
   const u = t.units[k], ie = part === 2, out = [], seen = new Set(), add = q => { const key = q.q + q.a[0]; if (!seen.has(key)) { seen.add(key); out.push(q); return true; } };
   shuffle(u.qs.filter(q => isIelts(q) === ie)).slice(0, Math.ceil(n * .4)).forEach(add);
   const frames = FR[t.id + letterOf(t, k)] || [], forms = ie ? ['listen', 'choose', 'fix', 'judge'] : ['full', 'build', 'tick', 'type'];

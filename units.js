@@ -110,7 +110,6 @@ const UNITS = {
   sva: { tag: 'ACECFFFFFFACCFABDDCBEEDDDFEEBCAADDAFEBBACDFEB', u: [['মূল নিয়ম', [0]], ['আসল subject খোঁজা', [1]], ['each, every, one of', [2]], ['the number of, a number of, পরিমাণ', [3, 7]], ['and, either...or, neither...nor', [4]], ['information, news, people, police', [5, 6]]] },
   narr: { tag: 'AAAAAAAABBBAAABCCDDCCDCCDCDCCAEEEEAADEEEEDDAE', u: [['Statement', [0, 1, 2]], ['সময়ের শব্দ বদলানো', [3]], ['প্রশ্ন', [4, 5]], ['আদেশ, অনুরোধ, পরামর্শ', [6]], ['IELTS এ অন্যের মত লেখা', [7]]] },
   cond: { tag: 'ABBBBEAEABEBABBCCDCDCDCCCDDDCDCBCEBEDBCCBECEC', u: [['Zero Conditional', [0]], ['First Conditional', [1, 7]], ['Second Conditional', [2, 4]], ['Third Conditional', [3]], ['unless, as long as, provided that', [5, 6]]] },
-  sent: { tag: 'AAACBBBDDCBDCDBECBBCEEEEDBEDEECDCBDBCACDCBCDC', u: [['Simple, Compound, Complex চেনা', [0, 1, 2]], ['Compound: and, but, so, or', [1]], ['although, because, despite', [3, 6]], ['who, which, that, where', [7]], ['এক ধরন থেকে আরেক ধরনে', [4, 5]]] },
   degree: { tag: 'ABAAAADBCDCBABDEEEEEEEEEEEEEEECBBAAAABBEADAAB', u: [['Comparative (দুইয়ের তুলনা)', [1, 3, 6]], ['Superlative (সবার মধ্যে)', [2, 3]], ['as ... as', [0]], ['good, bad, much, little', [4]], ['রূপান্তর, আর The more ... the more', [5, 7]]] },
 };
 // more IELTS style questions, by topic and lesson
@@ -266,25 +265,6 @@ m | Speaking Part 2: If my teacher hadn't helped me, I _____. | would have faile
 ## E
 a | You cannot enter [unless you have] a ticket. | টিকিট না থাকলে ঢোকা যাবে না। | Listening: unless = না থাকলে।
 t | Text: "Members may bring a guest provided that they book in advance." Statement: Guests can come without a booking. | FALSE | provided that = বুকিং এর শর্তে।
-# sent
-## A
-m | "Many tourists visit the island in summer." কোন ধরনের sentence? | Simple | Compound ; Complex ; Compound-complex | finite verb একটাই: visit।
-m | "Prices rose, and demand fell." কোন ধরনের sentence? | Compound | Simple ; Complex ; Compound-complex | and দিয়ে দুই স্বাধীন অংশ।
-m | "The figure fell when the factory closed." কোন ধরনের sentence? | Complex | Simple ; Compound ; Compound-complex | when দিয়ে নির্ভরশীল অংশ।
-m | Writing: কোনটি simple sentence? | Air pollution harms children. | Air pollution harms children who live in cities. ; Children suffer because the air is dirty. ; The air is dirty, so children suffer. | verb একটাই, আর জোড়া লাগানো অংশ নেই।
-m | "I stayed at home because it was raining, but my brother went out." কোন ধরনের sentence? | Compound-complex | Simple ; Compound ; Complex | because ও but দুটোই আছে।
-## B
-a | You can take the bus, [or you can] walk. | বাস নিতে পারো, অথবা হাঁটতে পারো। | Listening: or দিয়ে দুই অংশ।
-g | Writing Task 2: Cars are useful, ___ they pollute the air. (কিন্তু) | but = yet | বিপরীত কথা = but।
-## C
-g | Writing Task 1: ___ sales rose in Japan, they fell in Italy. (যদিও/যেখানে) | While = Although = Whereas = Though | বিপরীত তুলনা।
-m | Writing Task 2: _____ its high cost, the project was popular. | Despite | Although ; Because ; Even though | its high cost = noun, তাই Despite।
-## D
-a | Students [who need help] should see Mr Brown. | যেসব ছাত্রের সাহায্য দরকার তারা মি. ব্রাউনের কাছে যাবে। | Listening: মানুষ = who।
-t | Text: "The bridge, which was built in 1880, is still in use." Statement: People still use the bridge. | TRUE | still in use।
-## E
-b | Writing: এক sentence এ জোড়ো: He was ill. He went to work. (although দিয়ে শুরু) | Although he was ill he went to work | Although + sentence, তারপর মূল অংশ।
-g | Reading: The rock was ___ hard that no tool could cut it. | so | so + adjective + that।
 # degree
 ## A
 a | The evening class is [slightly cheaper] than the morning one. | সন্ধ্যার ক্লাস সকালেরটার চেয়ে সামান্য সস্তা। | Listening: slightly + comparative।
@@ -312,6 +292,8 @@ m | Reading: "Few rivers are longer than the Nile." একই অর্থ ক�
     if (t.id === 'tense') { t.units = TENSES.map((x, i) => ({ name: x[0], sub: BN_END[i][0], tense: i, qs: ti[i + 1].map((q, n) => add(q, `tenseu${i + 1}.${n}`)) }));
       // after the four tenses of a time. Added at the end, so the numbers of the older lessons (and everybody's progress) stay
       ['Present', 'Past', 'Future'].forEach((g, i) => [['do', ['Do / Does', 'Did / Was / Had', 'Will'][i] + ' দিয়ে প্রশ্ন', 'হ্যাঁ বা না উত্তরের প্রশ্ন'], ['wh', 'WH প্রশ্ন', 'What, Why, Where, When, Who, How'], ['neg', 'Negative', 'না, নি']].forEach(([f, name, sub]) => t.units.push({ name: `${g}: ${name}`, sub, turn: [f, i], qs: [] }))); continue; }
+    if (t.id === 'sent') { t.units = SENT_UNITS; const T = TRIPLES.filter(x => !x.eg);   // fixed questions, for the boss test and the notebook of mistakes
+      t.parts.slice(0, 3).forEach((p, n) => p.qs = T.slice(n * 15, n * 15 + 15).map((x, i) => add(n ? changeQ(x, ...TURNS[i % 6], n === 1 ? 'pick' : 'type') : typeQ(x['SCX'[i % 3]].full, x.bn, FORMS['SCX'[i % 3]]), `sent${n + 1}.${i}`))); continue; }
     const { tag, u } = UNITS[t.id], old = t.parts.slice(0, 3).flatMap(p => p.qs); let n = 0;
     t.units = u.map((x, i) => { if (!x) return null; const L = 'ABCDEFG'[i]; n++; return { name: x[0], rules: x[1].map(k => t.rules[k]), hint: x[2], qs: [...old.filter((_, k) => tag[k] === L), ...(ex[t.id + L] || []).map((q, m) => add(q, `${t.id}u${n}.${m}`))] }; }).filter(Boolean);
   }
@@ -400,6 +382,7 @@ function turnLesson([form, g]) {
 }
 function unitLesson(t, k) {
   const u = t.units[k];
+  if (t.id === 'sent') return sentLesson(k);
   if (u.turn) return turnLesson(u.turn);
   if (u.tense === undefined) return `${t.id === 'voice' ? voiceLesson(k) : ''}<div class="list">${u.rules.map(r => row3(...r, true)).join('')}</div>${u.hint && t.id !== 'voice' ? `<div class="card bn endcard">🔎 ${esc(u.hint)}</div>` : ''}${moreRules(t, k)}`;
   const [, use, p, m, q, ex, bn, sig] = TENSES[k], [end, eg, hint] = BN_END[k], v = DV[k % DV.length];

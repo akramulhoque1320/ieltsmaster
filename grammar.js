@@ -348,62 +348,17 @@ b | English করো: আমি আরও টাকা পেলে বাড�
 m | The city should act now; _____, pollution will get worse. | otherwise | therefore ; moreover ; similarly | otherwise = নাহলে।
 m | কোন sentence টা ঠিক? | If people exercised more, they would be healthier. | If people exercised more, they will be healthier. ; If people would exercise more, they were healthier. ; If people exercise more, they would healthier. | V2 এর সাথে would + V1।
 # sent | 🧩 | Simple, Complex, Compound
-> Simple: একটাই finite verb => Despite the rain, we went out. => বৃষ্টি সত্ত্বেও আমরা বাইরে গিয়েছিলাম।
-> Compound: দুই স্বাধীন অংশ, মাঝে and, but, or, so, yet => It was raining, but we went out. => বৃষ্টি হচ্ছিল, কিন্তু আমরা বাইরে গিয়েছিলাম।
-> Complex: একটা মূল অংশ + because, although, when, if, who, which দিয়ে নির্ভরশীল অংশ => Although it was raining, we went out. => যদিও বৃষ্টি হচ্ছিল, আমরা বাইরে গিয়েছিলাম।
-> কারণ: because of + noun (simple), because + sentence (complex), so (compound) => He failed because he was lazy. => সে অলস ছিল বলে ফেল করেছে।
-> too...to (simple) ↔ so...that...not (complex) => He is too weak to walk. / He is so weak that he cannot walk. => সে এত দুর্বল যে হাঁটতে পারে না।
-> V-ing/Having + V3 (simple) ↔ When/After (complex) ↔ and (compound) => Having eaten, he left. / After he had eaten, he left. => খাওয়ার পর সে চলে গেল।
-> although আর but একসাথে বসে না => Although he is rich, he is unhappy. => সে ধনী হলেও অসুখী।
-> IELTS Writing এ Band 7 এর জন্য complex sentence এর মিশ্রণ দরকার => People who exercise live longer. => যারা ব্যায়াম করে তারা বেশি দিন বাঁচে।
-## 1 | চেনা ও জোড়া লাগানো
-m | "She was tired, but she kept working." কোন ধরনের sentence? | Compound | Simple ; Complex ; Compound-complex | but দিয়ে দুই স্বাধীন অংশ জোড়া।
-m | "Because it was late, we took a taxi." কোন ধরনের sentence? | Complex | Simple ; Compound ; Compound-complex | because দিয়ে নির্ভরশীল অংশ।
-m | "In spite of his illness, he attended the class." কোন ধরনের sentence? | Simple | Complex ; Compound ; Compound-complex | finite verb একটাই: attended।
-g | ___ he is young, he is very wise. (যদিও) | Although = though = even though | যদিও = Although/Though।
-b | English করো: আমি ক্লান্ত ছিলাম, তাই আমি ঘুমাতে গেলাম। | I was tired so I went to bed | তাই = so, compound।
-a | The hotel is small, [but it is] very comfortable. | হোটেলটি ছোট, কিন্তু খুব আরামদায়ক। | but দিয়ে compound।
-m | He missed the bus, _____ he was late for work. | so | because ; although ; or | ফল বোঝাতে so।
-g | This is the man ___ helped me yesterday. | who = that | মানুষ বোঝাতে who/that।
-b | English করো: যে মেয়েটি গান গাইছে সে আমার বোন। | The girl who is singing is my sister | who দিয়ে complex।
-m | "ধনী হলেও সে সুখী নয়।" এর English কোনটি? | Although he is rich, he is not happy. | Although he is rich, but he is not happy. ; Despite he is rich, he is not happy. ; Because he is rich, he is not happy. | although এর সাথে but বসে না।
-g | Work hard, ___ you will fail. (নাহলে) | or = otherwise = or else | নাহলে = or, compound।
-m | The book _____ I bought last week is excellent. | which | who ; whose ; where | বস্তু বোঝাতে which/that।
-b | English করো: সে যখন এলো, আমি পড়ছিলাম। | I was studying when he came = when he came I was studying | when দিয়ে complex।
-a | The town [where I grew up] has changed a lot. | যে শহরে আমি বড় হয়েছি তা অনেক বদলে গেছে। | জায়গার জন্য where।
-m | কোন sentence টা ঠিক? | It was cold, so we stayed inside. | It was cold, we stayed inside. ; Because it was cold, so we stayed inside. ; It was cold so that we stay inside yesterday. | দুই sentence শুধু comma দিয়ে জোড়া যায় না, because আর so একসাথে বসে না।
+> Simple: finite verb একটাই, sentence যত লম্বাই হোক => Despite strict environmental laws, several factories continue to pollute nearby rivers. => কড়া পরিবেশ আইন সত্ত্বেও কয়েকটি কারখানা নদী দূষিত করেই চলেছে।
+> Compound: দুই স্বাধীন অংশ, মাঝে but, so, or, and, yet => Environmental laws are strict, but several factories continue to pollute nearby rivers. => আইন কড়া, কিন্তু কয়েকটি কারখানা নদী দূষিত করেই চলেছে।
+> Complex: মূল অংশ + although, because, unless, which দিয়ে নির্ভরশীল অংশ => Although environmental laws are strict, several factories continue to pollute nearby rivers. => আইন কড়া হলেও কয়েকটি কারখানা নদী দূষিত করেই চলেছে।
+> কারণ: due to + noun (simple), so (compound), since + sentence (complex) => Since the cost of living is rising, many parents have to work longer hours. => জীবনযাত্রার খরচ বাড়ছে বলে অনেক বাবা-মাকে বেশি সময় কাজ করতে হয়।
+> too … to (simple) ↔ very …, so (compound) ↔ so … that (complex) => The manuscript was so fragile that the researchers could not examine it by hand. => পাণ্ডুলিপিটি এত নাজুক ছিল যে গবেষকেরা হাতে নিয়ে পরীক্ষা করতে পারেননি।
+> Having + V3 (simple) ↔ and then (compound) ↔ After + had + V3 (complex) => Having analysed the samples, the researchers published their findings. => নমুনা বিশ্লেষণ করে গবেষকেরা ফলাফল প্রকাশ করেছিলেন।
+> although আর but, because আর so একসাথে বসে না => Although the scheme was costly, it proved remarkably effective. => প্রকল্পটি ব্যয়বহুল হলেও দারুণ কার্যকর প্রমাণিত হয়েছিল।
+> Writing এ তিন ধরনই মিশিয়ে লেখো, শুধু complex নয় => Tourism creates jobs, but it can also damage the places that visitors come to see. => পর্যটন চাকরি তৈরি করে, কিন্তু মানুষ যা দেখতে আসে তার ক্ষতিও করতে পারে।
+## 1 | চেনা
 ## 2 | রূপান্তর
-m | Complex করো: "He is too young to drive." | He is so young that he cannot drive. | He is very young and cannot drive. ; He is so young to drive. ; He is too young that he can drive. | too...to → so...that...cannot।
-g | Simple করো: Because it rained, the match stopped. → ___ the rain, the match stopped. | Because of = due to = owing to | Because of + noun = simple।
-b | Compound করো: "Although he was poor, he was honest." | He was poor but he was honest | although → but।
-m | Compound করো: "Finishing his work, he went home." | He finished his work and went home. | When he finished his work, he went home. ; After finishing his work, he went home. ; He finished his work, went home. | V-ing → V2 + and।
-g | Complex করো: "Despite the traffic, we arrived on time." → ___ there was traffic, we arrived on time. | Although = though = even though | Despite + noun → Although + sentence।
-b | Simple করো: "When he saw the police, he ran away." | Seeing the police he ran away = he ran away seeing the police | When + subject + V → V-ing।
-m | Simple করো: "If you do not work hard, you cannot succeed." | Without working hard, you cannot succeed. | Work hard, or you cannot succeed. ; Unless you work hard, you cannot succeed. ; You do not work hard and cannot succeed. | If...not → Without + V-ing।
-g | Complex করো: "I know his name." → I know ___ his name is. | what | noun → what + clause।
-a | [After we had checked] the data, we wrote the report. | তথ্য যাচাই করার পর আমরা প্রতিবেদন লিখেছিলাম। | After + had + V3, complex।
-b | Complex করো: "A drowning man needs help." | A man who is drowning needs help | adjective → who clause।
-m | Compound করো: "Unless you hurry, you will be late." | Hurry, or you will be late. | If you hurry, you will be late. ; Hurry and you will be late. ; Without hurrying, you will be late. | Unless → আদেশ + or।
-g | The box is so heavy ___ I cannot lift it. | that | so + adjective + that।
-b | Simple করো: "The boy who has a red cap is my cousin." | The boy with a red cap is my cousin | who has → with।
-m | Complex করো: "He admitted his mistake." | He admitted that he had made a mistake. | He admitted his mistake and left. ; He admitted to his own mistake. ; Admitting his mistake, he left. | noun → that clause।
-m | Simple করো: "He worked hard so that he could win." | He worked hard to win. | He worked hard and won. ; He worked hard because he could win. ; He worked hard, so he won. | so that...could → to + V1।
 ## 3 | IELTS mixed
-m | Task 1: The figure for Italy rose, _____ the figure for Spain fell. | while | because ; so ; if | দুই বিপরীত তথ্য তুলনায় while/whereas।
-b | English করো: যারা শহরে থাকে তারা দূষণে ভোগে। | People who live in cities suffer from pollution | who clause = complex।
-g | Many people move to cities ___ they want better jobs. (কারণ) | because = as = since | কারণ = because।
-m | "Not only does exercise improve health, but it also reduces stress." এর বাংলা কোনটি? | ব্যায়াম শুধু স্বাস্থ্যই ভালো করে না, মানসিক চাপও কমায়। | ব্যায়াম স্বাস্থ্য বা চাপ কোনোটাই কমায় না। ; ব্যায়াম শুধু মানসিক চাপ কমায়। ; ব্যায়াম না করলে স্বাস্থ্য ভালো হয়। | not only ... but also = শুধু... নয়, ...ও।
-a | The museum, [which was opened] in 1920, attracts many visitors. | জাদুঘরটি, যা ১৯২০ সালে খোলা হয়েছিল, অনেক দর্শনার্থী টানে। | বাড়তি তথ্য: comma + which।
-g | Cars are convenient; ___, they cause pollution. (তবে) | however = nevertheless | however = তবে। আগে semicolon বা full stop, পরে comma।
-b | English করো: যদিও এটা ব্যয়বহুল, এটা কার্যকর। | Although it is expensive it is effective = it is effective although it is expensive | although দিয়ে complex।
-m | কোনটি complex sentence? | Students who read widely write better essays. | Students read widely and write better essays. ; Reading widely improves essays. ; Students read widely, so they write better essays. | who read widely = নির্ভরশীল অংশ।
-m | Some people prefer online classes, _____ others like face-to-face teaching. | whereas | therefore ; because ; unless | whereas = অন্যদিকে।
-g | The reason ___ many students study abroad is better education. | why = that | the reason why।
-b | English করো: বিদ্যুৎ চলে গেলেও ক্লাস চলছিল। | The class continued although the power went out = although the power went out the class continued | although + পুরো sentence।
-a | Parents work long hours, [and as a result], children spend more time alone. | বাবা-মা দীর্ঘ সময় কাজ করেন, ফলে শিশুরা বেশি সময় একা কাটায়। | as a result = ফলে।
-m | _____ the high cost, many families choose private schools. | Despite | Although ; Because ; However | noun (cost) আছে, তাই Despite।
-g | Zoos protect animals ___ are in danger. | that = which | প্রাণী বোঝাতে that/which।
-m | কোন sentence টা ঠিক? | Although technology is useful, it has some drawbacks. | Although technology is useful, but it has some drawbacks. ; Technology is useful, it has some drawbacks. ; Despite technology is useful, it has some drawbacks. | although একাই যথেষ্ট, despite এর পরে noun লাগে।
 # degree | 📊 | Degree
 > Positive: as + adjective + as => Dhaka is as busy as Delhi. => ঢাকা দিল্লির মতোই ব্যস্ত।
 > Comparative (দুইয়ের তুলনা): -er/more + than => Trains are faster than buses. => ট্রেন বাসের চেয়ে দ্রুত।
