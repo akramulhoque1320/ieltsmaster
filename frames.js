@@ -554,6 +554,7 @@ const letterOf = (t, k) => (t.id === 'prep' ? 'ABDEFG' : 'ABCDEFG')[k];
 const isIelts = q => /^(Listening|Reading|Writing|Text|Speaking)/.test(q.q) || q.k === 'a' || q.k === 't' || /^Listening/.test(q.why);
 // test 1 is in Bangla and English, test 2 only in the ways IELTS asks
 function unitTest(t, k, part, n) {
+  if (t.say) return sayTest(t, k, part, n);
   if (t.id === 'sent') return sentTest(k, part, n);
   if (t.units[k].vk !== undefined) return voiceMoreTest(t.units[k].vk, part, n);
   const u = t.units[k], ie = part === 2, out = [], seen = new Set(), add = q => { const key = q.q + q.a[0]; if (!seen.has(key)) { seen.add(key); out.push(q); return true; } };

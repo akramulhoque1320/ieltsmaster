@@ -425,3 +425,4 @@ body.playing .gplay>p{margin:8px 0}body.playing .gplay>p:empty{display:none}
 @media (max-width:560px){.ch{grid-template-columns:1fr auto}.ch b{grid-column:1/-1}}
 .row>[data-say]{margin-left:auto}
 mark{background:#ffe58a;border-radius:3px;padding:0 2px}.turnp{margin:4px 0 6px}
+.uses{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.uses span{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--pri2)}#su [aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}

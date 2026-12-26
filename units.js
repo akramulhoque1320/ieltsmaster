@@ -383,6 +383,7 @@ function turnLesson([form, g]) {
 }
 function unitLesson(t, k) {
   const u = t.units[k];
+  if (t.say) return sayLesson(t, k);
   if (t.id === 'sent') return sentLesson(k);
   if (u.vk !== undefined) return voiceMoreLesson(u.vk);
   if (u.turn) return turnLesson(u.turn);
