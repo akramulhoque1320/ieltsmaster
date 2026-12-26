@@ -555,6 +555,7 @@ const isIelts = q => /^(Listening|Reading|Writing|Text|Speaking)/.test(q.q) || q
 // test 1 is in Bangla and English, test 2 only in the ways IELTS asks
 function unitTest(t, k, part, n) {
   if (t.id === 'sent') return sentTest(k, part, n);
+  if (t.units[k].vk !== undefined) return voiceMoreTest(t.units[k].vk, part, n);
   const u = t.units[k], ie = part === 2, out = [], seen = new Set(), add = q => { const key = q.q + q.a[0]; if (!seen.has(key)) { seen.add(key); out.push(q); return true; } };
   shuffle(u.qs.filter(q => isIelts(q) === ie)).slice(0, Math.ceil(n * .4)).forEach(add);
   const frames = FR[t.id + letterOf(t, k)] || [], forms = ie ? ['listen', 'choose', 'fix', 'judge'] : ['full', 'build', 'tick', 'type'];

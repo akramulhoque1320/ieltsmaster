@@ -209,4 +209,4 @@ function lineUp(a, b) {
 }
 const closest = (q, text) => q.a.map(x => ({ x, ...lineUp(plain(x).split(' '), plain(text).split(' ')) })).sort((a, b) => b.near - a.near)[0];
 const nots = s => (long(s).match(/\b(not|never|no)\b/g) || []).length;   // a lost "not" turns the meaning round
-const softOk = (q, text) => { const has = ` ${plain(text)} `; return nots(text) === nots(q.a[0]) && q.must.some(w => has.includes(` ${plain(w)} `)) && closest(q, text).near >= q.soft; };
+const softOk = (q, text) => { const has = ` ${long(text)} `; return nots(text) === nots(q.a[0]) && q.must.some(w => has.includes(` ${long(w)} `)) && closest(q, text).near >= q.soft; };

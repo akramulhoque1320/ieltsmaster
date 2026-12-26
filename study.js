@@ -37,7 +37,7 @@ const allQs = t => [...new Set([...t.parts.flatMap(p => p.qs), ...t.units.flatMa
 // the way through a topic: its lessons one after the other, then mistakes, drill and the topic test
 function topicSteps(t) {
   // passed when the topic still had three parts: each part counts for a third of the lessons, nothing is lost
-  const olds = t.id === 'tense' ? 12 : t.id === 'sent' ? 5 : t.units.length, old = Math.round(olds * [1, 2, 3].filter(n => best(t.id + n)).length / 3);
+  const olds = t.id === 'tense' ? 12 : t.id === 'sent' ? 5 : t.id === 'voice' ? 6 : t.units.length, old = Math.round(olds * [1, 2, 3].filter(n => best(t.id + n)).length / 3);
   const s = t.units.map((u, i) => ({ id: `${t.id}u${i + 1}`, name: u.name, sub: u.sub || '', unit: i, n: UNIT_N, old: i < old, href: `#/r/${t.id}/u${i + 1}` }));
   if (t.id === 'tense') s.splice(0, 21, ...[0, 1, 2].flatMap(g => [...s.slice(g * 4, g * 4 + 4), ...s.slice(12 + g * 3, 15 + g * 3)]));   // four tenses, then their questions and negatives
   if (t.id === 'tense') t.parts.slice(0, 3).forEach((p, i) => s.push({ id: t.id + (i + 1), name: `মিশ্র: ${p.name}`, sub: 'কয়েকটা tense একসাথে', n: p.qs.length, href: `#/r/${t.id}/${i + 1}` }));
@@ -160,7 +160,7 @@ function grammarView(id, step, mode) {
     // topic test: every lesson gets its share, the rest from anywhere
     const mix = t.units.filter(u => u.qs.length).map(u => shuffle(u.qs)), each = Math.floor(TOPIC_Q / (mix.length + 1)), chosen = new Set(mix.flatMap(a => a.slice(0, each)));
     for (const q of shuffle(allQs(t))) if (chosen.size < TOPIC_Q) chosen.add(q);
-    const qs = step === 'd' ? DRILLS[t.id].make() : step === 't' ? t.id === 'sent' ? sentMix(TOPIC_Q) : shuffle([...chosen]) : shuffle(t.parts[+step - 1].qs);
+    const qs = step === 'd' ? DRILLS[t.id].make() : step === 't' ? t.id === 'sent' ? sentMix(TOPIC_Q) : t.id === 'voice' ? shuffle([...shuffle([...chosen]).slice(0, TOPIC_Q - 12), ...voiceMix(12)]) : shuffle([...chosen]) : shuffle(t.parts[+step - 1].qs);
     return studyQuiz({ title: t.name, back, qs, onPass, next });
   }
   const now = steps.find(x => !x.done), done = steps.filter(x => x.done).length, p = pct(done, steps.length);

@@ -298,6 +298,7 @@ m | Reading: "Few rivers are longer than the Nile." একই অর্থ ক�
     t.units = u.map((x, i) => { if (!x) return null; const L = 'ABCDEFG'[i]; n++; return { name: x[0], rules: x[1].map(k => t.rules[k]), hint: x[2], qs: [...old.filter((_, k) => tag[k] === L), ...(ex[t.id + L] || []).map((q, m) => add(q, `${t.id}u${n}.${m}`))] }; }).filter(Boolean);
   }
 })();
+GRAMMAR.find(t => t.id === 'voice').units.push(...VOICE_MORE);   // at the end, so the numbers of the older lessons stay
 const UNIT_N = 50;
 (t => [...allQs(t), ...t.parts[3].qs].forEach(writeIt))(GRAMMAR.find(t => t.id === 'voice'));   // the questions added after study.js
 const VOICE_OF = [[0], [3], [1, 4], [2, 6], [7, 8, 9], [0, 1, 2, 3, 5, 7]];
@@ -383,6 +384,7 @@ function turnLesson([form, g]) {
 function unitLesson(t, k) {
   const u = t.units[k];
   if (t.id === 'sent') return sentLesson(k);
+  if (u.vk !== undefined) return voiceMoreLesson(u.vk);
   if (u.turn) return turnLesson(u.turn);
   if (u.tense === undefined) return `${t.id === 'voice' ? voiceLesson(k) : ''}<div class="list">${u.rules.map(r => row3(...r, true)).join('')}</div>${u.hint && t.id !== 'voice' ? `<div class="card bn endcard">🔎 ${esc(u.hint)}</div>` : ''}${moreRules(t, k)}`;
   const [, use, p, m, q, ex, bn, sig] = TENSES[k], [end, eg, hint] = BN_END[k], v = DV[k % DV.length];
