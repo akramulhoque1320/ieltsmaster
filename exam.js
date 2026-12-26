@@ -111,13 +111,13 @@ function listenView(id) {
 }
 
 function readingHub() {
-  const item = (t, i) => ({ name: t.name, sub: `${t.mock ? '২০ মিনিট' : t.level} · ${t.qs.length}টা প্রশ্ন`, href: `#/p/${t.id}`, done: !!best(t.id), score: best(t.id), icon: i + 1, note: 'পড়ো →' }), all = READING.map(item), mock = READING.filter(t => t.mock);
-  $app.innerHTML = hub('p', '📖', 'Reading', 'সহজ থেকে পরীক্ষার মাপ পর্যন্ত', all, `<details class="fold"><summary class="bn">কীভাবে করবে</summary><ol class="tips bn"><li>আগে প্রশ্ন পড়ো, তারপর passage এ উত্তর খোঁজো।</li><li>প্রশ্নে passage এর শব্দ হুবহু থাকে না, synonym থাকে।</li><li><b>FALSE</b> = লেখা উল্টো বলছে। <b>NOT GIVEN</b> = লেখায় কথাটাই নেই।</li><li>Heading মেলাতে অনুচ্ছেদের প্রথম ও শেষ বাক্য দেখো, আর মূল কথা ধরো।</li></ol></details>`)
+  const item = (t, i) => ({ name: t.name, sub: `${t.mock ? '২০ মিনিট' : t.level} · ${(s => `${s.filter(x => x.done).length}/${s.length} ধাপ`)(readSteps(t))}`, href: `#/p/${t.id}`, done: !!best(t.id), score: best(t.id), icon: i + 1, note: 'পড়ো →' }), all = READING.map(item), mock = READING.filter(t => t.mock);
+  $app.innerHTML = hub('p', '📖', 'Reading', 'সহজ থেকে পরীক্ষার মাপ পর্যন্ত', all, `<details class="fold"><summary class="bn">কীভাবে করবে</summary><ol class="tips bn"><li>প্রতিটা passage এ ধাপ ধরে যাও: শব্দ, chunk, paraphrase, প্রশ্ন, তারপর সময় ধরে। পরীক্ষার মাপের গুলোতে পরীক্ষা আগে।</li><li>আগে প্রশ্ন পড়ো, তারপর passage এ উত্তর খোঁজো।</li><li>প্রশ্নে passage এর শব্দ হুবহু থাকে না, synonym থাকে।</li><li><b>FALSE</b> = লেখা উল্টো বলছে। <b>NOT GIVEN</b> = লেখায় কথাটাই নেই।</li><li>Heading মেলাতে অনুচ্ছেদের প্রথম ও শেষ বাক্য দেখো, আর মূল কথা ধরো।</li></ol></details>`)
     + `<h2>Practice</h2>${flowOf(all.filter((x, i) => !READING[i].mock), all)}<h2 class="bn">পরীক্ষার মাপ: ৪০টা প্রশ্ন, ৬০ মিনিট</h2>${bandCard('p', mock, 'Reading Test')}${flowOf(all.filter((x, i) => READING[i].mock), all)}`;
 }
 const passageHTML = t => t.text.map((p, i) => `<p>${t.mock ? `<b class="pl">${'ABCDEFGH'[i]}</b>` : ''}${esc(p)}</p>`).join('');
-const readingExam = t => examSheet({ t, back: '#/p', backName: 'Reading', title: t.name, mins: 20, top: `<details class="card passage" open><summary>${esc(t.name)}</summary>${passageHTML(t)}</details>`,
-  after: () => bandCard('p', READING.filter(x => x.mock), 'Reading Test'), next: () => { const x = nextOf(READING, t); return x && { name: x.name, href: `#/p/${x.id}` }; } });
+const readingExam = t => examSheet({ t, back: `#/p/${t.id}`, backName: 'Reading', title: t.name, mins: 20, top: `<details class="card passage" open><summary>${esc(t.name)}</summary>${passageHTML(t)}</details>`,
+  after: () => bandCard('p', READING.filter(x => x.mock), 'Reading Test'), next: () => nextStep(t) });
 
 function skillHub(kind) {
   const mine = SKILLS.filter(x => x.id[0] === kind), w = kind === 'w', group = x => w ? (/Task 1/.test(x.name) ? 'Task 1' : /Task 2/.test(x.name) ? 'Task 2' : 'শুরু') : (x.name.match(/Part \d/) || ['Mock'])[0];

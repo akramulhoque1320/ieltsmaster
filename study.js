@@ -62,7 +62,7 @@ const runKey = () => `${storeKey()}:run`;
 const allRuns = () => { try { return JSON.parse(localStorage.getItem(runKey())) || {}; } catch (e) { return {}; } };
 const loadRun = id => allRuns()[id];
 const saveRun = (id, r) => { const all = allRuns(); delete all[id]; if (r) all[id] = r; Object.keys(all).slice(0, -6).forEach(k => delete all[k]); localStorage.setItem(runKey(), JSON.stringify(all)); };
-function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
+function studyQuiz({ title, back, qs, top = '', onPass, next, keep, seen }) {   // `seen` adds something under the answer
   const old = keep && loadRun(keep); if (typeof qs === 'function') qs = old ? old.qs : qs();
   let i = 0, score = 0, list = qs, final = false, miss = [];
   if (old && keep.startsWith('voice')) qs.forEach(writeIt);   // a test begun before
@@ -93,7 +93,7 @@ function studyQuiz({ title, back, qs, top = '', onPass, next, keep }) {
       $app.querySelectorAll('.qcard button:not(#play):not(#slow),.qcard input,.qcard textarea').forEach(b => b.disabled = true);
       const right = q.k === 'a' ? q.full : q.a[0];
       el('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তোমার উত্তর: <s>${esc(typed)}</s></span>` : ''}
-        <p style="margin:6px 0 0"><b>${esc(right)}</b>${q.bn ? `<br><span class="bn">${esc(q.bn)}</span>` : ''}</p><p class="bn" style="margin:4px 0 0">💡 ${esc(q.why)}</p></div><button class="pri" id="nx">Next →</button>`;
+        <p style="margin:6px 0 0"><b>${esc(right)}</b>${q.bn ? `<br><span class="bn">${esc(q.bn)}</span>` : ''}</p><p class="bn" style="margin:4px 0 0">💡 ${esc(q.why)}</p>${seen ? seen(q) : ''}</div><button class="pri" id="nx">Next →</button>`;
       el('nx').onclick = () => { i++; draw(); }; el('nx').focus({ preventScroll: true }); el('nx').scrollIntoView({ block: 'nearest' });
     };
     if (opts) { const bs = [...$app.querySelectorAll('.opts button')]; bs.forEach((b, n) => b.onclick = () => { const ok = opts[n] === q.a[0]; bs[opts.indexOf(q.a[0])].classList.add('right'); if (!ok) b.classList.add('wrong'); finish(ok); }); return; }
@@ -171,19 +171,6 @@ function grammarView(id, step, mode) {
     <details class="fold"><summary class="bn">📋 সব নিয়ম একসাথে</summary><div class="list" style="margin-top:10px">${t.rules.map(r => row3(...r, true)).join('')}</div></details>
     <details class="fold"><summary class="bn">⚠️ যে ভুলগুলো সবাই করে</summary><div class="list" style="margin-top:10px">${t.parts[3].qs.map(q => `<div class="row"><div><div><s class="mut">${esc(q.fix)}</s></div><div><b>${esc(q.a[0])}</b></div><div class="mut bn">${esc(q.why)}</div></div></div>`).join('')}</div></details></div>`;
   countUp(); bindSay();
-}
-
-function readingView(id, start) {
-  const t = READING.find(x => x.id === id);
-  if (!t) {
-    return readingHub();
-  }
-  const text = passageHTML(t);
-  if (start && t.mock) return readingExam(t);
-  if (start) return studyQuiz({ title: t.name, back: `#/p/${t.id}`, qs: t.qs, top: `<details class="card passage" open><summary>${esc(t.name)}</summary>${text}</details>`, onPass: p => setBest(t.id, p), next: () => (x => x && { name: x.name, href: `#/p/${x.id}` })(READING.find(x => !best(x.id))) });
-  $app.innerHTML = `<a href="#/p">← Reading</a><h1>${esc(t.name)}</h1><div class="card passage">${text}</div>
-    <h2 class="bn">কঠিন শব্দ</h2><div class="card bn">${t.words.map(([a, b]) => `<b>${esc(a)}</b>: ${esc(b)}`).join('<br>')}</div>
-    <div class="btns"><a class="btn pri bn" href="#/p/${t.id}/go">${t.mock ? `পরীক্ষা শুরু করো (${t.qs.length}টা, ২০ মিনিট)` : `প্রশ্ন শুরু করো (${t.qs.length}টা)`} →</a></div>`;
 }
 
 const wordsIn = s => (s.match(/[A-Za-z0-9'’%-]+/g) || []).length;

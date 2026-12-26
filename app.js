@@ -615,7 +615,7 @@ async function unpackProgress(text) {
   const o = JSON.parse(new TextDecoder().decode(b));
   if (!Array.isArray(o.c) || o.c.length !== 3) throw new Error('not progress');
   const num = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, n]) => /^\d+$/.test(k) && n > 0 && n <= 100 && +k < max).map(([k, n]) => [k, +n]));
-  const R = o.r || {}, ids = new Set(['boss', ...GRAMMAR.flatMap(t => topicSteps(t).flatMap(x => [x.id, x.id + 'B'])), ...READING.map(x => x.id), ...EXAM_IDS]), sk = k => SKILLS.some(x => x.id === k), only = (x, f) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => f(k, v)));
+  const R = o.r || {}, ids = new Set(['boss', ...GRAMMAR.flatMap(t => topicSteps(t).flatMap(x => [x.id, x.id + 'B'])), ...READING.map(x => x.id), ...READ_IDS, ...EXAM_IDS]), sk = k => SKILLS.some(x => x.id === k), only = (x, f) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => f(k, v)));
   return { r: { gp: only(R.gp, (k, n) => ids.has(k) && n > 0 && n <= 100), tx: only(R.tx, (k, x) => sk(k) && typeof x === 'string' && x.length <= 6000), dn: only(R.dn, (k, n) => sk(k) && n === 1), wk: only(R.wk, (k, n) => BY_ID[k] && n === 1) },
     sent: Object.fromEntries(Object.entries(o.s || {}).filter(([k, x]) => GRE[k] && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])),
     log: Object.fromEntries(Object.entries(o.log || {}).filter(([k, n]) => /^\d{4}-\d{1,2}-\d{1,2}$/.test(k) && n > 0).map(([k, n]) => [k, +n])),
