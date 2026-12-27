@@ -430,3 +430,4 @@ mark{background:#ffe58a;border-radius:3px;padding:0 2px}.turnp{margin:4px 0 6px}
 .eg{display:flex;gap:8px;align-items:flex-start;text-align:left}.eg>div{flex:1;min-width:0}.eg .spk{flex:none}
 .wordcard .eg{margin-left:auto;margin-right:auto;background:var(--pri2);border-radius:12px;padding:10px 12px;font-size:16px}
 .synn{font-size:13px;margin:10px 0 0}.wordcard .synn+.wsyn{margin-top:6px}.wsyn span[role=button]{cursor:pointer}
+.row>div{min-width:0;overflow-wrap:break-word}

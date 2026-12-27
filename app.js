@@ -69,7 +69,22 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
 const knownIn = ws => ws.filter(w => S.known[w.id]).length;
-const speak = (t, rate = 1) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
+// Listening words have recorded files (audio/l/, a British woman and man in turn), the same on every device. One player for all,
+// because iPhones only let a player that was started by a tap go on by itself. If a file does not come, the voice of the device speaks
+const CLIPS = false;                    // true once every file is in audio/l/
+const voicer = new Audio(); let sayNo = 0;
+const clip = t => `audio/l/${t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp3`;
+const hush = () => { sayNo++; voicer.pause(); try { speechSynthesis.cancel(); } catch (e) {} };
+const clips = new Map();                // address -> the file itself, loaded before it is asked for ('' while loading)
+const fetchClips = ws => ws.forEach(w => { const u = clip(w.word); if (clips.has(u)) return; clips.set(u, '');
+  fetch(u).then(r => r.ok && /audio/.test(r.headers.get('content-type')) ? r.blob() : Promise.reject()).then(b => clips.set(u, URL.createObjectURL(b))).catch(() => clips.delete(u)); });
+function speak(t, rate = 1) {
+  hush(); if (!LIS || !CLIPS) return deviceSpeak(t, rate);
+  const no = sayNo; let failed = false, fail = e => { if (no === sayNo && !failed && !(e && (e.name === 'AbortError' || e.name === 'NotAllowedError'))) { failed = true; deviceSpeak(t, rate); } };
+  voicer.onerror = fail; voicer.src = clips.get(clip(t)) || clip(t); voicer.defaultPlaybackRate = voicer.playbackRate = Math.max(rate, .6); voicer.preservesPitch = voicer.webkitPreservesPitch = true;
+  voicer.play().catch(fail);
+}
+const deviceSpeak = (t, rate = 1) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
 window.speak = speak;
 const canSpeak = 'speechSynthesis' in window;
 
@@ -252,7 +267,7 @@ function partView(d, n, showAll) {
       <div class="list">${ws.map(rowHTML).join('')}</div>${startCard}`;
     bindRows($app); document.getElementById('one').onclick = () => partView(d, n); return;
   }
-  let i = 0;
+  let i = 0; if (LIS && CLIPS) fetchClips(ws);
   const draw = () => {
     if (i >= ws.length) {
       $app.innerHTML = `${head}<div class="card bn" style="text-align:center;padding:30px 16px"><div style="font-size:40px">🎉</div>
@@ -286,7 +301,7 @@ function partView(d, n, showAll) {
       msg.textContent = t ? '✓ Save হয়েছে। উপরের উদাহরণের সাথে মিলিয়ে দেখো।' : 'মুছে ফেলা হয়েছে।';
     };
     if (LIS) speak(w.word, .85);
-    const next = () => { i++; try { speechSynthesis.cancel(); } catch (e) {} draw(); };
+    const next = () => { i++; hush(); draw(); };
     const prev = () => { if (i > 0) { i--; draw(); } };
     document.getElementById('next').onclick = next;
     document.getElementById('prev').onclick = prev;
@@ -486,7 +501,7 @@ function quizView(key) {
     qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
     plan = shuffle(qs.map((_, i) => LIS ? 'audio' : GR ? ['syn', 'bn', 'fill'][i % 3] : ['syn', 'bn', 'twist', 'use'][i % 4]));
   }
-  let i = 0, score = 0, ended = false;
+  let i = 0, score = 0, ended = false; if (LIS && CLIPS) fetchClips(new Set(qs));
   // mistakes asked again, without marks or clock: in listening after section A, and in every test at the end
   let redo = null, redoAt = 0, redone = false, final = false;
   const miss = new Map();              // words still to be put right -> kinds of questions that went wrong (listening: only the last)
@@ -526,7 +541,7 @@ function quizView(key) {
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b && !redo ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${!redo && sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
-        ${q.listen ? `<div class="listen"><button class="pri" id="play" aria-label="আবার শোনো">🔊</button><button id="slow">🐢 আরও ধীরে</button></div>${canSpeak ? '' : '<p class="bn" style="color:var(--bad)">এই browser এ audio চলে না। Chrome বা Safari তে খোলো।</p>'}` : `<div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>`}${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
+        ${q.listen ? `<div class="listen"><button class="pri" id="play" aria-label="আবার শোনো">🔊</button><button id="slow">🐢 আরও ধীরে</button></div>` : `<div class="q ${q.bn ? 'bn' : ''}">${esc(q.prompt)}</div>`}${q.sub ? `<p class="mut bn" style="margin:0">${q.sub}</p>` : ''}
         ${q.listen ? `<input class="ans" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="যা শুনলে তার spelling লেখো">
         <div class="btns"><button class="pri" id="chk">Check ✓</button><button id="skip">জানি না</button></div>` : `<div class="opts">${q.opts.map(o => `<button>${esc(o)}</button>`).join('')}</div>`}
         <div id="fb"></div></div></div>`;
@@ -700,9 +715,10 @@ function route(quiet) {
   load();
   const seg = hashNow().split('/').slice(1);
   if (atGame() && seg[0] !== 'play') history.replaceState(null, '', AT + location.hash);
+  if (/^#?\/?$/.test(location.hash) && location.href !== location.origin + AT + location.search) history.replaceState(null, '', AT + location.search);   // home is the bare address, without #/
   if (DB && seg[0] === 'play' && /^\d{6}$|^$/.test(seg[1] || '')) history.replaceState(null, '', `${AT}vocab/play${seg[1] ? '/' + seg[1] : ''}`);   // the game has a clean address
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
-  window.scrollTo(0, 0); clearInterval(TIMER); try { speechSynthesis.cancel(); } catch (e) {}
+  window.scrollTo(0, 0); clearInterval(TIMER); hush();
   const [c, view, arg, arg2] = seg;
   stage(c === 'play');
   if (c === 'play') { setNav('', ''); return playView(view); }   // friends without a login may play too
@@ -728,6 +744,8 @@ function route(quiet) {
   home();
 }
 addEventListener('hashchange', route);
+// Home tapped on the home page: nothing new for the back button to go through
+document.addEventListener('click', e => { if (!location.hash && !atGame() && e.target.closest && e.target.closest('a[href="#/"]')) { e.preventDefault(); window.scrollTo(0, 0); } });
 addEventListener('popstate', () => { if (!location.hash) route(); });   // back and forward between addresses without #
 // another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
 const refresh = () => { load(); const [c, view] = hashNow().split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
