@@ -24,7 +24,8 @@ const partNeed = nq => nq - Math.max(1, Math.round(nq / 15)); // part test: 2 mi
 const REDO_OVER = 2;                   // listening: more mistakes than this in section A -> those words again before section B
 const Q_SEC = 15, DAY_SEC = 12;        // seconds for one question: part tests (and part 1+2 tests), day tests
 const OVER_MS = 2200;                  // time over: the right answer stays this long, then the next question
-const partQ = n => n * 2;              // part test = 15 synonym + 15 twisted = 30 marks, all tick
+// part test. Listening and GRE: every word twice. Vocab: every synonym of every word once + one sentence for every word
+const partQ = ws => LIS || GR ? ws.length * 2 : ws.reduce((n, w) => n + w.syn.length + 1, 0);
 let TIMER = null;
 let perDay, NEW_DAYS, TOTAL_DAYS, REVISION;
 function setPlan() {
@@ -85,7 +86,8 @@ function getSet(key) {
 const altLine = w => w.alt && w.alt.length ? `<span class="mut">এভাবেও ঠিক: ${w.alt.map(esc).join(', ')}</span>` : '';
 // GRE words also have an English meaning and an example sentence
 const inText = w => { const k = w.word.replace(/[ey]$/, '').slice(0, Math.max(4, w.word.length - 3)), i = w.ex.toLowerCase().indexOf(k); return i < 0 ? null : [w.ex.slice(0, i), w.ex.slice(i).match(new RegExp(`^.{${k.length}}[a-z-]*`))[0]]; };
-const exLine = w => { if (!w.ex) return ''; const t = inText(w), mine = ROOT.g.sent[w.id];
+const exLine = w => { if (w.eg) return `<div class="ex eg"><button class="spk" aria-label="Sentence শোনো" onclick="event.stopPropagation();speak(${esc(JSON.stringify(w.eg.join('')))})">🔊</button><div>${esc(w.eg[0])}<b>${esc(w.eg[1])}</b>${esc(w.eg[2])}<br><span class="mut bn">${esc(w.egBn)}</span></div></div>`;
+  if (!w.ex) return ''; const t = inText(w), mine = ROOT.g.sent[w.id];
   return `<div class="ex"><span class="mut">${esc(w.en)}</span><br>${t ? `${esc(t[0])}<b>${esc(t[1])}</b>${esc(w.ex.slice(t[0].length + t[1].length))}` : esc(w.ex)}${mine ? `<br><span class="mine">✍️ ${esc(mine)}</span>` : ''}</div>`; };
 const synLine = w => w.syn.map(x => `<span class="sy">${esc(x)}${w.ex ? '' : `<small class="sb"> : ${esc(synBn(x))}</small>`}</span>`).join('<span class="eq"> = </span>');
 function rowHTML(w) {
@@ -111,8 +113,8 @@ function nextTask() {
   let d = 1; while (isDone(d) && d < TOTAL_DAYS) d++;
   const steps = daySteps(d), at = steps.findIndex(x => !x.done), all = isDone(d);
   if (at < 0 || all) return { d, steps, at: steps.length, all, name: `Day ${d} Test`, href: `${H}/quiz/d${d}`, info: `${dayMarks(d)}টা প্রশ্ন, ${passDay()}% পেলে পাস` };
-  const x = steps[at], nq = pairMarks(x.ws);
-  return { d, steps, at, all, name: `Day ${d} · ${x.name}`, href: x.href, info: x.pair ? `${nq} মার্ক, ${partNeed(nq)} পেলে পাস` : `${x.ws.length}টা word দেখো, তারপর ${partQ(x.ws.length)}টা প্রশ্ন` };
+  const x = steps[at], nq = x.pair ? pairMarks(x.ws) : partQ(x.ws);
+  return { d, steps, at, all, name: `Day ${d} · ${x.name}`, href: x.href, info: x.pair ? `${nq} মার্ক, ${partNeed(nq)} পেলে পাস` : `${x.ws.length}টা word দেখো, তারপর ${partQ(x.ws)}টা প্রশ্ন` };
 }
 const daysDone = () => { let n = 0; for (let d = 1; d <= TOTAL_DAYS; d++) if (isDone(d)) n++; return n; };
 
@@ -178,15 +180,15 @@ ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাং�
         <br>✅ <b>Synonym (১০টা):</b> word দেখে synonym এ টিক দাও
         <br>🇧🇩 <b>বাংলা (১০টা):</b> বাংলা অর্থ দেখে word এ টিক দাও
         <br>✏️ <b>Sentence (১০টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
-` : `      <li><b>Part 1 (১৫টা word):</b> list পড়ো, 🔊 শোনো, মুখস্থ করো। তারপর 🃏 Flashcards।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> ৩০টাই টিক, কিছু লিখতে হবে না।
-        <br>✅ <b>Section A (১৫টা):</b> word দেখে সঠিক synonym এ টিক দাও
-        <br>🔄 <b>Section B (১৫টা):</b> ঘুরিয়ে-পেঁচিয়ে synonym প্রশ্ন, এটাও টিক</li>
+` : `      <li><b>Part 1 (১৫টা word):</b> প্রতিটা word এর সব synonym আর একটা সহজ sentence পড়ো, 🔊 শোনো, মুখস্থ করো।</li>
+      <li><b>Part Test (সবগুলোই টিক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> কিছু লিখতে হবে না। synonym যত বেশি, প্রশ্নও তত বেশি।
+        <br>✅ <b>সব synonym:</b> part এর প্রতিটা synonym থেকে একটা করে প্রশ্ন, সোজা আর ঘুরিয়ে
+        <br>✏️ <b>Sentence (১৫টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
 `}      <li><b>সময়:</b> part test এ প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, Day Test এ ${bnNum(DAY_SEC)} সেকেন্ড। সময় শেষ হলে উত্তরটা ভুল ধরা হবে আর পরের প্রশ্ন নিজে থেকেই আসবে।</li>
 ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>Part 1 + 2 Test (৩০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৩০ মার্কের test, পাস ২৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
-` : `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
+` : `      <li><b>${GR ? 'পাস ২৮/৩০:</b> সর্বোচ্চ ২টা' : 'পাস:</b> প্রতি ১৫টা প্রশ্নে ১টা'} ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>সব part শেষ → Day Test:</b> পুরো দিনের সব word এর উপর exam। <b>${passDay()}%+</b> পেলে পরের Day খুলবে।</li>
 `}      <li><b>রিভিশন:</b> প্রতিদিন আগের দিনের Day Test আবার দাও, আর Weak list এর flashcards করো।</li>
     </ol></details>
@@ -239,11 +241,11 @@ function dayView(d) {
 function partView(d, n, showAll) {
   const parts = dayParts(d);
   if (!dayOpen(d) || !parts[n - 1] || !partOpen(d, n)) { location.hash = `${H}/day/${d}`; return; }
-  const ws = parts[n - 1], sc = passed(ws), nq = partQ(ws.length);
+  const ws = parts[n - 1], sc = passed(ws), nq = partQ(ws);
   const head = `<a href="${H}/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক), প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক)${LIS || GR ? '' : `: সব synonym ${nq - ws.length}টা + sentence ${ws.length}টা`}, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
@@ -267,7 +269,7 @@ function partView(d, n, showAll) {
       <div class="card wordcard" id="wc">
         <div class="wsl">${w.id + 1}${LIS || GR ? ` · ${esc(w.letter)}` : ''}</div>
         <div class="big">${esc(w.word)}</div>
-        ${w.syn.length ? `<div class="wsyn">${w.syn.map(x => `<span>${esc(x)}${GR ? '' : `<small> : ${esc(synBn(x))}</small>`}</span>`).join('')}</div>` : ''}
+        ${w.syn.length ? `${w.eg ? `<p class="mut bn synn">${bnNum(w.syn.length)}টা synonym · ${w.syn.length > 1 ? 'সবগুলোই' : 'এটাও'} test এ আসবে</p>` : ''}<div class="wsyn">${w.syn.map(x => `<span${w.eg ? ` role="button" onclick="event.stopPropagation();speak(${esc(JSON.stringify(x))})"` : ''}>${w.eg ? '🔊 ' : ''}${esc(x)}${GR ? '' : `<small> : ${esc(synBn(x))}</small>`}</span>`).join('')}</div>` : ''}
         <div class="wbn bn">${esc(w.bn)}</div>${altLine(w)}${exLine(w)}
         <p class="mut" style="font-size:12px;margin:14px 0 0">কার্ডে tap করলে পরের word</p>
       </div>
@@ -369,6 +371,9 @@ const spellOk = (text, w) => !!norm(text) && [w.word, ...w.alt].some(x => norm(x
 
 // vocab questions are all tick questions: 'syn' (word -> synonym), 'bn' (Bangla -> English) or 'twist'
 function makeQuestion(w, kind) {
+  if (kind.includes(':')) { const [k, n] = kind.split(':'); return synQuestion(w, k, w.syn[n]); }
+  if (kind === 'use')
+    return { tag: '✏️ Sentence পূরণ করো', prompt: `${w.eg[0].replace(/\b(a)n? $/i, '$1(n) ')}_____${w.eg[2]}`, sub: esc(w.egBn), answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]) };
   if (kind === 'slow' || kind === 'audio') return { tag: kind === 'slow' ? '🐢 ধীরে শুনে লেখো' : '🎧 শুনে লেখো', listen: true, rate: kind === 'slow' ? .75 : 1, sub: w.same ? `অর্থ: ${esc(w.bn)}` : '' };
   if (kind === 'twist') return twistQuestion(w);
   if (kind === 'fill') {
@@ -421,6 +426,13 @@ function others(w, n, pickFn, like) {
   }
   return out;
 }
+// a question about one given synonym s: word -> s, s -> word, or s -> another word of the same meaning
+function synQuestion(w, k, s) {
+  if (k === 'syn') return { tag: '✅ টিক দাও', prompt: `“${w.word}” এর synonym কোনটি?`, answer: s, opts: shuffle([s, ...others(w, 3, o => o.syn, [s, s, w.word])]) };
+  if (k === 'rev') return { tag: '🔄 উল্টো করে', prompt: `“${s}” কোন word এর synonym?`, answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word, w.word, s])]) };
+  const answer = shuffle(w.syn.filter(x => x !== s))[0];
+  return { tag: '🔄 ঘুরিয়ে-পেঁচিয়ে', prompt: `“${s}” এর সাথে কোনটি একই অর্থের?`, answer, opts: shuffle([answer, ...others(w, 3, o => o.syn, [answer, answer, s])]) };
+}
 function twistQuestion(w) {
   const group = [w.word, ...w.syn];
   const kinds = ['rev'];
@@ -453,11 +465,16 @@ function quizView(key) {
       const W = shuffle(set.words), pick = n => shuffle(W.filter((_, i) => i % 3 !== n)), A = pick(0), B = pick(1), C = pick(2);
       qs = [...A, ...B, ...C]; plan = [...A.map(() => 'syn'), ...B.map(() => 'bn'), ...C.map(() => 'fill')];
       sections = [[0, A.length, 'Synonym · টিক'], [A.length, A.length + B.length, 'বাংলা · টিক'], [A.length + B.length, qs.length, 'Sentence · টিক']];
+    } else if (!LIS) { // vocab: every synonym of every word, then the sentence of every word
+      const A = shuffle(set.words.flatMap(w => w.syn.map((_, n) => [w, n]))), B = shuffle(set.words);
+      qs = [...A.map(x => x[0]), ...B];
+      plan = [...A.map(([w, n], k) => `${['syn', 'rev', w.syn.length > 1 ? 'same' : 'syn'][k % 3]}:${n}`), ...B.map(() => 'use')];
+      sections = [[0, A.length, 'সব synonym · টিক'], [A.length, qs.length, 'Sentence · টিক']];
     } else {
-    // every word once in each section. Vocab: word -> synonym, then twisted. Listening: slow audio, then normal speed
+    // listening: every word once in each section, slow audio, then normal speed
     const A = shuffle(set.words), B = shuffle(set.words);
     qs = [...A, ...B];
-    plan = [...A.map(() => LIS ? 'slow' : 'syn'), ...B.map(() => LIS ? 'audio' : 'twist')];
+    plan = [...A.map(() => 'slow'), ...B.map(() => 'audio')];
     sections = [[0, A.length, 'Section A · টিক দাও'], [A.length, qs.length, 'Section B · ঘুরিয়ে-পেঁচিয়ে']];
     }
   } else if (LIS && set.day) { // parts together: every word once. Day test: 50 marks from every 30 words, some come again
@@ -467,12 +484,13 @@ function quizView(key) {
     if (bl.length > 1) sections = [[0, bl[0].length, 'ভাগ ১ · প্রথম অর্ধেক'], [bl[0].length, qs.length, 'ভাগ ২ · শেষ অর্ধেক']];
   } else {
     qs = shuffle(set.words).slice(0, Math.min(set.words.length, max));
-    plan = shuffle(qs.map((_, i) => LIS ? 'audio' : ['syn', 'bn', GR ? 'fill' : 'twist'][i % 3]));
+    plan = shuffle(qs.map((_, i) => LIS ? 'audio' : GR ? ['syn', 'bn', 'fill'][i % 3] : ['syn', 'bn', 'twist', 'use'][i % 4]));
   }
   let i = 0, score = 0, ended = false;
   // mistakes asked again, without marks or clock: in listening after section A, and in every test at the end
   let redo = null, redoAt = 0, redone = false, final = false;
-  const miss = new Map();              // words still to be put right -> kind of question that went wrong
+  const miss = new Map();              // words still to be put right -> kinds of questions that went wrong (listening: only the last)
+  const again = () => shuffle([...miss].flatMap(([w, ks]) => [...ks].map(k => [w, k])));
   const wrongs = [];
   const back = backOf(set, key);
   const secs = !set.day ? 0 : set.part || set.pair ? Q_SEC : DAY_SEC;
@@ -494,7 +512,7 @@ function quizView(key) {
     if (LIS && set.part && !redone && i === sections[0][1]) {
       redone = true; const ws = [...miss.keys()];
       if (ws.length > REDO_OVER) {
-        redo = shuffle(ws); redoAt = 0;
+        redo = again(); redoAt = 0;
         $app.innerHTML = `<div class="quizwrap"><h1 class="bn">🔁 Section A শেষ, ${ws.length}টা ভুল</h1>
           <div class="card bn">বানানগুলো দেখে নাও। এবার শুধু এই ${ws.length}টা word আবার লিখবে, তারপর Section B। এতে মার্ক যোগ হবে না, ঘড়ি থেমে আছে।</div>
           <div class="list" style="margin-top:12px">${ws.map(rowHTML).join('')}</div>
@@ -502,9 +520,9 @@ function quizView(key) {
         bindRows($app); window.scrollTo(0, 0); document.getElementById('redo').onclick = () => { window.scrollTo(0, 0); draw(); }; return;
       }
     }
-    const w = redo ? redo[redoAt] : qs[i], q = makeQuestion(w, redo ? miss.get(w) : plan[i]);
+    const [w, kind] = redo ? redo[redoAt] : [qs[i], plan[i]], q = makeQuestion(w, kind);
     $app.innerHTML = `<div class="quizwrap"><a href="${back}">← ${esc(set.title)}</a>
-      <p class="mut qhead"><span>${redo ? `🔁 ভুল word ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${secs && !redo ? `<b id="clock" class="clock">⏱ ${secs}s</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
+      <p class="mut qhead"><span>${redo ? `🔁 ভুল প্রশ্ন ${redoAt + 1}/${redo.length}` : `Question ${i + 1}/${qs.length} · Score ${score}`}</span>${secs && !redo ? `<b id="clock" class="clock">⏱ ${secs}s</b>` : ''}</p><div class="bar"><i style="width:${pct(i, qs.length)}%"></i></div>
       ${sections ? `<div class="secbar">${sections.map(([a, b, t]) => `<span class="${i >= a && i < b && !redo ? 'on' : i >= b ? 'past' : ''}">${t.split(' · ')[0]} (${b - a})</span>`).join('')}</div>
 ` : ''}
       <div class="card qcard"><span class="pill">${q.tag}</span>${!redo && sections && sections.some(([a]) => a === i && i > 0) ? `<span class="secnote bn">➡️ নতুন section শুরু</span>` : ''}
@@ -514,7 +532,7 @@ function quizView(key) {
         <div id="fb"></div></div></div>`;
     const finish = (ok, typed, over) => {
       clearInterval(TIMER); logAnswer(); if (over && !ok) late++;
-      if (redo) { if (ok) miss.delete(w); } else if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); miss.set(w, plan[i]); }
+      if (redo) { if (ok) { const ks = miss.get(w); ks.delete(kind); if (!ks.size) miss.delete(w); } } else if (ok) { score++; setKnown(w.id, true); } else { setWeak(w.id); wrongs.push(w); miss.set(w, LIS ? new Set([kind]) : (miss.get(w) || new Set()).add(kind)); }
       document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'good' : 'badfb'}"><b>${ok ? '✓ সঠিক!' : over ? '⏱ সময় শেষ' : '✗ ভুল'}</b>${typed && !ok ? ` <span class="mut">তুমি লিখেছ: <s>${esc(typed)}</s></span>` : ''}
         <p class="bn" style="margin:6px 0 0"><b>${esc(w.word)}</b>${w.syn.length ? ` = ${synLine(w)}` : ''}<br>${esc(w.bn)} ${altLine(w)}</p>${exLine(w)}</div>
         <button class="pri" id="nx" style="margin-top:10px">Next →</button>`;
@@ -561,7 +579,7 @@ function quizView(key) {
       ${!pass ? `<div class="card bn" style="margin-top:14px;text-align:center"><b>ভুলগুলো পড়া শেষ?</b><div class="btns" style="justify-content:center"><button class="pri" id="again2">🔁 শুধু এই ${uniqW.length}টা আবার দাও</button></div></div>` : ''}`;
     window.scrollTo(0, 0);
     const ag = document.getElementById('again'); if (ag) ag.onclick = () => quizView(key);
-    const ag2 = document.getElementById('again2'); if (ag2) ag2.onclick = () => { final = true; redo = shuffle([...miss.keys()]); redoAt = 0; window.scrollTo(0, 0); draw(); };
+    const ag2 = document.getElementById('again2'); if (ag2) ag2.onclick = () => { final = true; redo = again(); redoAt = 0; window.scrollTo(0, 0); draw(); };
     bindRows($app);
   };
   draw();
