@@ -116,6 +116,7 @@ async function logout() {
   if (!confirm(`Logout করবে? আবার ঢুকতে একই নাম (${ME.n}) ও username (${ME.u}) দিও।`)) return;
   await sync();
   if (!syncState.startsWith('✓') && !confirm('কিছু progress এখনো online এ save হয়নি। এই device এ থেকে যাবে, পরে login করলে save হবে। Logout করবে?')) return;
+  await pushLeave();
   localStorage.removeItem(WHO); ME = null; load(); location.hash = '#/'; route();
 }
 const hasGuest = () => { const g = readKey(GUEST); return !!g && Object.keys(flat({ ...g, log: 0, last: 0, ppd: 0 })).some(p => /\n/.test(p) && !/ppd$/.test(p)); };

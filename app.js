@@ -608,7 +608,7 @@ function courseInfo(c) {
 function menuView() {
   const last = ROOT.last || 'v', a = courseInfo('v'), b = courseInfo('l'), g = courseInfo('g'), x = { v: a, l: b, g }[last];
   const h = new Date().getHours(), hi = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : h < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
-  $app.innerHTML = `${accountLine()}
+  $app.innerHTML = `${accountLine()}${rtHome()}
     <section class="hero" data-c="${x.c}">
       <div class="htxt">
         <p class="bn mut">${hi}! ${todayN() ? `আজ ${bnNum(todayN())}টা উত্তর দিয়েছ${streak() > 1 ? `, টানা ${bnNum(streak())} দিন 🔥` : ''}` : 'আজকের পড়া এখনো বাকি'}</p>
@@ -728,6 +728,7 @@ function route(quiet) {
     setNav('', '');
     if (c === 'ielts') return ieltsView();
     if (c === 'road') return roadView();
+    if (c === 'routine') return routineView(view);
     if (c === 'r') return grammarView(view, arg, arg2);
     if (c === 'p') return readingView(view, arg);
     if (c === 'x') return listenView(view);
@@ -754,3 +755,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 addEventListener('pageshow', e => { if (e.persisted) refresh(); });
 route();
 sync();
+rtShare();

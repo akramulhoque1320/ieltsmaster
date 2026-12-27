@@ -11,7 +11,7 @@ const STUDY = (() => { const out = {}; let t;
     else if (l.startsWith('T ')) t.timed.push(qLine(x));
     else if (l.startsWith('S ')) { const [a, bn] = x.split(' => '), ch = a.split(' | ').map(c => { const [en, b] = c.slice(2).split('~'); return { k: c[0], en, bn: b }; }); t.sents.push({ ch, bn, en: ch.map(c => c.en).join(' ') }); }
   } return out; })();
-const READ_IDS = READING.flatMap(t => ['W', 'C', 'X', 'T', 'TF'].map(x => t.id + x));
+const READ_IDS = ['rhow'].concat(READING.flatMap(t => ['W', 'C', 'X', 'T', 'TF'].map(x => t.id + x)));
 // other options come from the same list, so they are all about this passage
 const pickFrom = (list, n, right) => shuffle(list.filter(x => x !== right)).slice(0, n);
 const wordQs = s => shuffle(s.col).map(([en, bn], i) => { const back = i % 2, a = back ? en : bn;
@@ -39,6 +39,7 @@ function markedHTML(t) {
 }
 
 function readingView(id, step) {
+  if (id === 'how') return readingGuide(step);
   const t = READING.find(x => x.id === id);
   if (!t) return readingHub();
   const s = STUDY[t.id], back = `#/p/${t.id}`, next = () => nextStep(t);
