@@ -18,9 +18,9 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
-<body>
+<body class="menu">
 <header class="top">
   <a href="#/" class="brand">🎓 IELTS &amp; GRE</a>
   <nav class="topnav">
@@ -39,33 +39,32 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
   <a href="#/v/weak" data-v="weak"><span>⚠️</span>Weak</a>
   <a href="#/v/quiz/all" data-v="quiz/all"><span>📝</span>Quiz</a>
 </nav>
-<footer>Progress is saved on this device. <a href="#/move">Move it to another</a></footer>
-<script src="data.js?v=49"></script>
-<script src="vocab_ex.js?v=49"></script>
-<script src="syn_bn.js?v=49"></script>
-<script src="listening.js?v=49"></script>
-<script src="gre.js?v=49"></script>
-<script src="basics.js?v=49"></script>
-<script src="grammar.js?v=49"></script>
-<script src="skills.js?v=49"></script>
-<script src="exams.js?v=49"></script>
-<script src="chunks.js?v=49"></script>
-<script src="study.js?v=49"></script>
-<script src="boss.js?v=49"></script>
-<script src="sentences.js?v=49"></script>
-<script src="voices.js?v=49"></script>
-<script src="units.js?v=49"></script>
-<script src="frames.js?v=49"></script>
-<script src="exam.js?v=49"></script>
-<script src="reading.js?v=49"></script>
-<script src="guide.js?v=49"></script>
-<script src="account.js?v=49"></script>
-<script src="routine.js?v=49"></script>
-<script src="play.js?v=49"></script>
-<script src="idioms.js?v=49"></script>
-<script src="phrases.js?v=49"></script>
-<script src="forms.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="data.js?v=50"></script>
+<script src="vocab_ex.js?v=50"></script>
+<script src="syn_bn.js?v=50"></script>
+<script src="listening.js?v=50"></script>
+<script src="gre.js?v=50"></script>
+<script src="basics.js?v=50"></script>
+<script src="grammar.js?v=50"></script>
+<script src="skills.js?v=50"></script>
+<script src="exams.js?v=50"></script>
+<script src="chunks.js?v=50"></script>
+<script src="study.js?v=50"></script>
+<script src="boss.js?v=50"></script>
+<script src="sentences.js?v=50"></script>
+<script src="voices.js?v=50"></script>
+<script src="units.js?v=50"></script>
+<script src="frames.js?v=50"></script>
+<script src="exam.js?v=50"></script>
+<script src="reading.js?v=50"></script>
+<script src="guide.js?v=50"></script>
+<script src="account.js?v=50"></script>
+<script src="routine.js?v=50"></script>
+<script src="play.js?v=50"></script>
+<script src="idioms.js?v=50"></script>
+<script src="phrases.js?v=50"></script>
+<script src="forms.js?v=50"></script>
+<script src="app.js?v=50"></script>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(AT + 'sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));

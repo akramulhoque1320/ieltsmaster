@@ -71,19 +71,21 @@ const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
 const knownIn = ws => ws.filter(w => S.known[w.id]).length;
 // Listening words have recorded files (audio/l/, a British woman and man in turn), the same on every device. One player for all,
 // because iPhones only let a player that was started by a tap go on by itself. If a file does not come, the voice of the device speaks
-const CLIPS = false;                    // true once every file is in audio/l/
+const CLIPS = false;                    // true once the files are in audio/l/
+const NO_CLIP = new Set(''.split(' '));   // no clean recording of these: the voice of the device says them
 const voicer = new Audio(); let sayNo = 0;
 const clip = t => `audio/l/${t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp3`;
+const hasClip = t => CLIPS && !NO_CLIP.has(clip(t).slice(8, -4));
 const hush = () => { sayNo++; voicer.onerror = voicer.onplaying = null; voicer.pause(); try { speechSynthesis.cancel(); } catch (e) {} };
 const clips = new Map();                // address -> the file itself, loaded before it is asked for ('' while loading)
-const fetchClips = ws => ws.forEach(w => { const u = clip(w.word); if (clips.has(u)) return; clips.set(u, '');
+const fetchClips = ws => ws.forEach(w => { const u = clip(w.word); if (clips.has(u) || !hasClip(w.word)) return; clips.set(u, '');
   fetch(u).then(r => r.ok && /audio/.test(r.headers.get('content-type')) ? r.blob() : Promise.reject()).then(b => clips.set(u, URL.createObjectURL(b))).catch(() => clips.delete(u)); });
 const SAY_WAIT = 2500;                 // no sound after this long: another way is tried
 // heard() is called once, when the sound really begins (or when it clearly will not come), so a test clock never runs before the word is heard
 function speak(t, rate = 1, heard) {
   let busy = false; try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
   hush(); const no = sayNo; let told = false; const on = () => { if (!told && no === sayNo) { told = true; if (heard) heard(); } };
-  if (!LIS || !CLIPS) return deviceSpeak(t, rate, on, no, busy);
+  if (!LIS || !hasClip(t)) return deviceSpeak(t, rate, on, no, busy);
   let gone = false, begun = false; const other = e => { if (no !== sayNo || gone || begun || e && e.name === 'AbortError') return; gone = true; voicer.pause(); deviceSpeak(t, rate, on, no); };
   voicer.onplaying = () => { begun = true; on(); }; voicer.onerror = other;
   voicer.src = clips.get(clip(t)) || clip(t); voicer.defaultPlaybackRate = voicer.playbackRate = Math.max(rate, .6); voicer.preservesPitch = voicer.webkitPreservesPitch = true;
@@ -715,7 +717,6 @@ function ieltsView() {
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
-  document.querySelector('footer').hidden = !!ME;   // with a login progress is not only on this device
   document.body.classList.toggle('menu', !c); document.body.dataset.c = c;
   document.querySelector('.brand').textContent = c ? `${LIS ? '🎧' : GR ? '📘' : '📚'} ${GR ? 'GRE' : 'IELTS'} ${COURSES[c].name}` : '🎓 IELTS & GRE';
   document.querySelectorAll('[data-v]').forEach(a => { a.href = a.dataset.v ? `#/${c}/${a.dataset.v}` : `#/${c}`; a.classList.toggle('on', a.dataset.v.split('/')[0] === (view || '')); });
