@@ -90,7 +90,7 @@ function examSheet({ t, back, backName, title, top, mins, after, next, stop }) {
 
 const hub = (kind, icon, title, sub, list, extra = '') => {   // the page of one skill: what is next on top, then the steps
   const n = list.filter(x => x.done).length, now = list.find(x => !x.done);
-  return `<a href="#/ielts">← IELTS</a><section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${now ? 'এখন তোমার কাজ' : 'সব শেষ!'}</p><h1>${icon} ${title}</h1><p class="bn mut">${sub}</p>${now ? `<p style="margin-top:14px"><a class="btn go bn" href="${now.href}">${esc(now.name)} →</a></p>` : ''}</div>${ring(pct(n, list.length), `<b>${pct(n, list.length)}%</b><small class="bn">${n}/${list.length}</small>`)}</section>${extra}`;
+  return `${kind === 'x' ? '<a href="#/listen">← Listening</a>' : '<a href="#/ielts">← IELTS</a>'}<section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${now ? 'এখন তোমার কাজ' : 'সব শেষ!'}</p><h1>${icon} ${title}</h1><p class="bn mut">${sub}</p>${now ? `<p style="margin-top:14px"><a class="btn go bn" href="${now.href}">${esc(now.name)} →</a></p>` : ''}</div>${ring(pct(n, list.length), `<b>${pct(n, list.length)}%</b><small class="bn">${n}/${list.length}</small>`)}</section>${extra}`;
 };
 const flowOf = (list, all) => { const now = all.find(x => !x.done); return `<div class="flow" data-c="r"><div class="lane" style="--n:${Math.min(4, list.length)}">${list.map((x, i) => stepCard({ i, name: esc(x.name), sub: x.sub, href: x.href, open: true, score: x.done ? x.score || 100 : 0, now: x === now, icon: x.icon, note: x.done ? `✓ ${x.score ? x.score + '%' : 'শেষ'}` : x.note })).join('')}</div></div>`; };
 

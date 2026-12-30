@@ -178,7 +178,7 @@ function home() {
   }
   const steps = REVISION[t.d] ? '' : `<div class="path">${t.steps.map((x, n) => `<i class="${x.pair ? 'sq ' : ''}${x.done ? 'ok' : n === t.at ? 'on' : ''}" title="${x.name}">${x.done ? '✓' : x.pair ? pairMarks(x.ws) : x.n}</i>`).join('')}<i class="${t.all ? 'ok' : t.at === t.steps.length ? 'on' : ''}">🏁</i></div>`;
   $app.innerHTML = `
-    ${GR ? '<a href="#/">← Home</a>' : '<a href="#/ielts">← IELTS</a>'}
+    ${GR ? '<a href="#/">← Home</a>' : LIS ? '<a href="#/listen">← Listening</a>' : '<a href="#/ielts">← IELTS</a>'}
     <section class="hero">
       <div class="htxt">
         <p class="bn mut">${t.all ? 'সব দিন শেষ! আবার ঝালিয়ে নাও' : t.at === 0 && t.d === 1 ? 'এখান থেকে শুরু করো' : 'এখন তোমার কাজ'}</p>
@@ -708,12 +708,34 @@ function moveView(code) {
     el('mvres').innerHTML = `✓ যোগ হয়েছে। IELTS Vocab: ${n('v')} · Listening: ${n('l')} · GRE: ${n('g')}। <a href="#/">Home এ যাও →</a>`;
   };
 }
+// one box of the IELTS and Listening pages: how far, what comes next, and its own colour
+const skillBox = (href, icon, name, small, nx, p, col, i) => `<a class="tile sk" style="--acc:${col};--i:${i}" href="${href}">${ring(p, `<span class="ti">${icon}</span>`, 'sm')}<div><b class="bn">${name}</b><small class="bn">${small}</small><small class="nx bn">${nx}</small></div><span class="pc">${p ? `${p}%` : '→'}</span></a>`;
+const listenTests = () => { const n = LTESTS.filter(t => best(t.id)).length; return { n, all: LTESTS.length, p: pct(n, LTESTS.length), next: LTESTS.find(t => !best(t.id)) }; };
 function ieltsView() {
-  const row = x => `<a class="tile big" data-c="${x.c}" href="#/${x.c}">${ring(x.p, `<span class="ti">${x.icon}</span>`, 'sm')}
-    <div><b>${x.name}</b><small class="bn">${x.c === 'l' ? 'Audio শুনে spelling লেখো' : 'Synonym আর বাংলা অর্থ'}</small>
-    <small>${x.n}/${x.total} word · ${x.done}/${x.days} day</small><small class="nx">${x.task.name}</small></div><span class="ar">→</span></a>`;
-  const road = roadNow(), g = GRAMMAR.filter(topicDone).length, p = READING.filter(t => best(t.id)).length, done = k => { const a = SKILLS.filter(x => x.id[0] === k); return pct(a.filter(x => ROOT.r.dn[x.id]).length, a.length); };
-  $app.innerHTML = `<a href="#/">← Home</a><h1>IELTS</h1><div class="tiles">${tileRow('#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', road.at < 0 ? 'সব ধাপ শেষ' : `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}`, 'কোথা থেকে শুরু করবে দেখো', road.p)}${tileRow('#/r', '✍️', 'Grammar', 'নিয়ম, বাংলা ও English practice', '', pct(g, GRAMMAR.length))}${tileRow('#/x', '🎧', 'Listening Test', 'কথা শুনে উত্তর, পরীক্ষার মতো', '', pct(LTESTS.filter(t => best(t.id)).length, LTESTS.length))}${row(courseInfo('l')).replace('Listening</b>', 'Listening Spelling</b>')}${tileRow('#/p', '📖', 'Reading', 'Passage পড়ে প্রশ্নের উত্তর', '', pct(p, READING.length))}${tileRow('#/w', '📝', 'Writing', 'Task 1, Task 2, নমুনা উত্তর', '', done('w'))}${tileRow('#/s', '🗣️', 'Speaking', 'Part 1, 2, 3', '', done('s'))}${row(courseInfo('v'))}${tileRow('#/play', '🎮', 'Vocab Game', 'বন্ধুদের সাথে একসাথে খেলো', 'Key দিয়ে ঢোকো বা game বানাও', 0)}</div>`;
+  const road = roadNow(), l = courseInfo('l'), v = courseInfo('v'), lt = listenTests(), first = road.today[0];
+  const gn = GRAMMAR.filter(topicDone).length, gx = GRAMMAR.find(t => !topicDone(t)), pn = READING.filter(t => best(t.id)).length, px = READING.find(t => !best(t.id));
+  const skill = k => { const a = SKILLS.filter(x => x.id[0] === k), n = a.filter(x => ROOT.r.dn[x.id]).length, x = a.find(x => !ROOT.r.dn[x.id]); return [`${n}/${a.length} শেষ`, x ? `এরপর: ${x.name.replace(/^(Writing|Speaking) /, '')}` : '✅ শেষ', pct(n, a.length)]; };
+  const after = (x, name) => x ? `এরপর: ${esc(name || x.name)}` : '✅ শেষ', w = skill('w'), s = skill('s');
+  $app.innerHTML = `<a href="#/">← Home</a>
+    <section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${first ? `ধাপ ${bnNum(road.at + 1)}: ${road.st[road.at].name}` : 'সব ধাপ শেষ!'}</p><h1 class="bn">${first ? `${first.icon} ${esc(first.next)}` : '🎓 IELTS'}</h1>
+      <a class="btn pri go bn" href="${first ? first.href : '#/road'}">${first ? 'এখন করো' : 'Roadmap দেখো'} →</a></div>${ring(road.p, `<b><span data-n="${road.p}">${road.p}</span>%</b><small class="bn">পথ শেষ</small>`)}</section>
+    ${road.today.length > 1 ? `<div class="todo bn"><span class="mut">তারপর</span>${road.today.slice(1).map(x => `<a href="${x.href}">${x.icon} ${esc(x.next)}</a>`).join('')}</div>` : ''}
+    <div class="tiles">${[
+      ['#/road', '🛤️', '০ থেকে ৬.৫ Roadmap', `${road.st.filter(x => x.items.every(y => y.done)).length}/${road.st.length} ধাপ শেষ`, first ? `এখন ধাপ ${bnNum(road.at + 1)}` : '✅ শেষ', road.p, '#6b3fa0'],
+      ['#/r', '✍️', 'Grammar', `${gn}/${GRAMMAR.length} topic শেষ`, after(gx), pct(gn, GRAMMAR.length), '#b04a1c'],
+      ['#/listen', '🎧', 'Listening', `Spelling ${l.n}/${l.total} · Test ${lt.n}/${lt.all}`, after(l.task), Math.round((l.p + lt.p) / 2), '#0b7f6c'],
+      ['#/p', '📖', 'Reading', `${pn}/${READING.length} passage শেষ`, after(px), pct(pn, READING.length), '#1f6fa8'],
+      ['#/w', '📝', 'Writing', ...w, '#a8326b'], ['#/s', '🗣️', 'Speaking', ...s, '#8a6100'],
+      ['#/v', '📚', 'Vocab', `${v.n}/${v.total} word · ${v.done}/${v.days} day`, after(v.task), v.p, '#3557d6'],
+      ['#/play', '🎮', 'Vocab Game', 'বন্ধুদের সাথে একসাথে খেলো', 'Key দিয়ে ঢোকো বা game বানাও', 0, '#2f7d32']].map((x, i) => skillBox(...x, i)).join('')}</div>`;
+  countUp();
+}
+function listenHome() {                     // both parts of Listening: the spelling of the words, and the tests
+  const l = courseInfo('l'), t = listenTests(), p = Math.round((l.p + t.p) / 2);
+  $app.innerHTML = `<a href="#/ielts">← IELTS</a>
+    <section class="hero" data-c="l"><div class="htxt"><p class="bn mut">এখন তোমার কাজ</p><h1>🎧 ${l.task.name}</h1><p class="bn mut">${l.task.info}</p><a class="btn pri go bn" href="${l.task.href}">${l.n ? 'চালিয়ে যাও' : 'শুরু করো'} →</a></div>${ring(p, `<b><span data-n="${p}">${p}</span>%</b><small class="bn">Listening শেষ</small>`)}</section>
+    <div class="tiles" style="margin-top:14px">${skillBox('#/l', '✏️', 'Listening Spelling', `Audio শুনে spelling লেখো<br>${l.n}/${l.total} word · ${l.done}/${l.days} day`, `এরপর: ${l.task.name}`, l.p, '#0b7f6c', 0)}${skillBox('#/x', '🎧', 'Listening Test', `কথা শুনে উত্তর, পরীক্ষার মতো<br>${t.n}/${t.all} section শেষ`, t.next ? `এরপর: ${esc(t.next.name)}` : '✅ শেষ', t.p, '#1f6fa8', 1)}</div>`;
+  countUp();
 }
 // top bar and bottom tabs follow the current course; the menu pages have none
 function setNav(c, view) {
@@ -743,6 +765,7 @@ function route(quiet) {
   if (!COURSES[c]) {
     setNav('', '');
     if (c === 'ielts') return ieltsView();
+    if (c === 'listen') return listenHome();
     if (c === 'road') return roadView();
     if (c === 'routine') return routineView(view);
     if (c === 'r') return grammarView(view, arg, arg2);
