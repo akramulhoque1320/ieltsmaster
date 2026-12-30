@@ -1,8 +1,8 @@
 // The page itself: network first, so an update is seen at once, and the cache when offline.
 // Files with ?v= in the address: from this device at once, checked again behind the scenes. A new version has a new address.
-const CACHE = 'vocab20-v53';
+const CACHE = 'vocab20-v54';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'vocab_ex.js', 'syn_bn.js', 'listening.js', 'gre.js', 'basics.js', 'grammar.js', 'skills.js', 'exams.js', 'study.js', 'exam.js', 'chunks.js', 'reading.js', 'guide.js', 'routine.js', 'boss.js', 'units.js', 'sentences.js', 'voices.js', 'idioms.js', 'phrases.js', 'forms.js', 'live.js', 'frames.js', 'account.js', 'play.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'badge.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => /\.(js|css)$/.test(f) ? f + location.search : f)))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^vocab20-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || /\/(api|game|push)\.php|\/audio\//.test(e.request.url)) return;   // progress is never cached; sound files are left to the browser
