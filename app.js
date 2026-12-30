@@ -71,8 +71,8 @@ const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
 const knownIn = ws => ws.filter(w => S.known[w.id]).length;
 // Listening words have recorded files (audio/l/, a British woman and man in turn), the same on every device. One player for all,
 // because iPhones only let a player that was started by a tap go on by itself. If a file does not come, the voice of the device speaks
-const CLIPS = false;                    // true once the files are in audio/l/
-const NO_CLIP = new Set(''.split(' '));   // no clean recording of these: the voice of the device says them
+const CLIPS = true;                     // true once the files are in audio/l/
+const NO_CLIP = new Set('amphibian antarctica barbell bark blackcurrant bowls breadth bungee-jumping cafe camper canteen carriage cash cashier catalogue cement cereals cetacean cheque chilly clerk coal core curriculum-vitae dam darts dull ferry fish forklift-truck fort fortnight france fur genus guard gym hallway hire-a-car hot houseboat hut lease lorry lunar-calendar meat opera pasta phylum poll rodents seaplane shipment smog snooker soccer staff statistic striped suburb suite terraced-house textile thatched-cottage three-dimensions touch tow-truck tractor trilingual truck trunk wool'.split(' '));   // no clean recording of these: the voice of the device says them
 const voicer = new Audio(); let sayNo = 0;
 const clip = t => `audio/l/${t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp3`;
 const hasClip = t => CLIPS && !NO_CLIP.has(clip(t).slice(8, -4));
