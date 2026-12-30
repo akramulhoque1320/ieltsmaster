@@ -22,7 +22,7 @@ const PART = 15;                       // words per part, always 15
 const passDay = () => LIS ? 95 : 90;   // day test: % needed
 const partNeed = nq => nq - Math.max(1, Math.round(nq / 15)); // part test: 2 mistakes allowed in 30
 const REDO_OVER = 2;                   // listening: more mistakes than this in section A -> those words again before section B
-const Q_SEC = 15, DAY_SEC = 12;        // seconds for one question: part tests (and part 1+2 tests), day tests
+const qSec = () => LIS ? 20 : 15, daySec = () => LIS ? 20 : 12;   // seconds for one question: part tests (and part 1+2 tests), day tests. Spelling takes longer than a tick
 const OVER_MS = 2200;                  // time over: the right answer stays this long, then the next question
 // part test. Listening and GRE: every word twice. Vocab: every synonym of every word once + one sentence for every word
 const partQ = ws => LIS || GR ? ws.length * 2 : ws.reduce((n, w) => n + w.syn.length + 1, 0);
@@ -74,17 +74,31 @@ const knownIn = ws => ws.filter(w => S.known[w.id]).length;
 const CLIPS = false;                    // true once every file is in audio/l/
 const voicer = new Audio(); let sayNo = 0;
 const clip = t => `audio/l/${t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp3`;
-const hush = () => { sayNo++; voicer.pause(); try { speechSynthesis.cancel(); } catch (e) {} };
+const hush = () => { sayNo++; voicer.onerror = voicer.onplaying = null; voicer.pause(); try { speechSynthesis.cancel(); } catch (e) {} };
 const clips = new Map();                // address -> the file itself, loaded before it is asked for ('' while loading)
 const fetchClips = ws => ws.forEach(w => { const u = clip(w.word); if (clips.has(u)) return; clips.set(u, '');
   fetch(u).then(r => r.ok && /audio/.test(r.headers.get('content-type')) ? r.blob() : Promise.reject()).then(b => clips.set(u, URL.createObjectURL(b))).catch(() => clips.delete(u)); });
-function speak(t, rate = 1) {
-  hush(); if (!LIS || !CLIPS) return deviceSpeak(t, rate);
-  const no = sayNo; let failed = false, fail = e => { if (no === sayNo && !failed && !(e && (e.name === 'AbortError' || e.name === 'NotAllowedError'))) { failed = true; deviceSpeak(t, rate); } };
-  voicer.onerror = fail; voicer.src = clips.get(clip(t)) || clip(t); voicer.defaultPlaybackRate = voicer.playbackRate = Math.max(rate, .6); voicer.preservesPitch = voicer.webkitPreservesPitch = true;
-  voicer.play().catch(fail);
+const SAY_WAIT = 2500;                 // no sound after this long: another way is tried
+// heard() is called once, when the sound really begins (or when it clearly will not come), so a test clock never runs before the word is heard
+function speak(t, rate = 1, heard) {
+  let busy = false; try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
+  hush(); const no = sayNo; let told = false; const on = () => { if (!told && no === sayNo) { told = true; if (heard) heard(); } };
+  if (!LIS || !CLIPS) return deviceSpeak(t, rate, on, no, busy);
+  let gone = false, begun = false; const other = e => { if (no !== sayNo || gone || begun || e && e.name === 'AbortError') return; gone = true; voicer.pause(); deviceSpeak(t, rate, on, no); };
+  voicer.onplaying = () => { begun = true; on(); }; voicer.onerror = other;
+  voicer.src = clips.get(clip(t)) || clip(t); voicer.defaultPlaybackRate = voicer.playbackRate = Math.max(rate, .6); voicer.preservesPitch = voicer.webkitPreservesPitch = true;
+  const p = voicer.play(); if (p) p.catch(other); setTimeout(other, SAY_WAIT);
 }
-const deviceSpeak = (t, rate = 1) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = rate; speechSynthesis.speak(u); } catch (e) {} };
+let british = null, saying = null;     // `saying` keeps the sentence alive: Chrome drops it, and its events, otherwise
+const pickVoice = () => { try { const v = speechSynthesis.getVoices().filter(x => /^en[-_]GB/i.test(x.lang)); british = v.find(x => /google|natural|online|enhanced|premium/i.test(x.name)) || v[0] || null; } catch (e) {} };
+function deviceSpeak(t, rate = 1, on = () => {}, no = sayNo, busy = false) {
+  let begun = false;
+  const say = own => { if (no !== sayNo || begun) return; try { if (!british) pickVoice(); speechSynthesis.resume(); const u = saying = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; const v = own ? speechSynthesis.getVoices().find(x => x.localService && /^en/i.test(x.lang)) : british; if (v) u.voice = v; u.rate = rate; u.onstart = () => { begun = true; on(); }; speechSynthesis.speak(u); } catch (e) {} };
+  if (busy) setTimeout(() => say(), 80); else say();   // Chrome swallows a word said in the same moment as the one before is stopped
+  setTimeout(() => { if (begun || no !== sayNo) return; try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => say(true), 80); }, 1500);   // silent: once more, with a voice that needs no internet
+  setTimeout(on, SAY_WAIT);
+}
+if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
 window.speak = speak;
 const canSpeak = 'speechSynthesis' in window;
 
@@ -185,21 +199,21 @@ function home() {
     <details class="fold bn"><summary>কিভাবে পড়বে</summary>
     <ol class="tips">
 ${LIS ? `      <li><b>Part 1 (১৫টা word):</b> card এ word, বাংলা অর্থ দেখো আর উচ্চারণ শোনো। বানানটা মুখস্থ করো।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> audio শুনে সঠিক spelling লিখবে।
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড):</b> audio শুনে সঠিক spelling লিখবে।
         <br>🐢 <b>Section A (১৫টা):</b> একটু ধীরে বলবে
         <br>🎧 <b>Section B (১৫টা):</b> একই word, স্বাভাবিক speed এ
         <br>🔁 Section A তে ${REDO_OVER} টার বেশি ভুল হলে ভুল word গুলো আবার লিখতে হবে, তারপর Section B। এতে মার্ক যোগ হয় না, ঘড়িও থেমে থাকে।
         <br>একটা অক্ষর ভুল হলেও ভুল, আসল IELTS এর মতো। বড়/ছোট হাতের অক্ষরে সমস্যা নেই।</li>
 ` : GR ? `      <li><b>Part 1 (১৫টা word):</b> card এ synonym, বাংলা অর্থ, English meaning আর উদাহরণ sentence দেখো। তারপর word টা দিয়ে নিজে একটা sentence বানাও।</li>
-      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> ৩০টাই টিক।
+      <li><b>Part Test (৩০ প্রশ্ন, ৩০ মার্ক, প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড):</b> ৩০টাই টিক।
         <br>✅ <b>Synonym (১০টা):</b> word দেখে synonym এ টিক দাও
         <br>🇧🇩 <b>বাংলা (১০টা):</b> বাংলা অর্থ দেখে word এ টিক দাও
         <br>✏️ <b>Sentence (১০টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
 ` : `      <li><b>Part 1 (১৫টা word):</b> প্রতিটা word এর সব synonym আর একটা সহজ sentence পড়ো, 🔊 শোনো, মুখস্থ করো।</li>
-      <li><b>Part Test (সবগুলোই টিক, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড):</b> কিছু লিখতে হবে না। synonym যত বেশি, প্রশ্নও তত বেশি।
+      <li><b>Part Test (সবগুলোই টিক, প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড):</b> কিছু লিখতে হবে না। synonym যত বেশি, প্রশ্নও তত বেশি।
         <br>✅ <b>সব synonym:</b> part এর প্রতিটা synonym থেকে একটা করে প্রশ্ন, সোজা আর ঘুরিয়ে
         <br>✏️ <b>Sentence (১৫টা):</b> ফাঁকা জায়গায় কোন word বসবে, টিক দাও</li>
-`}      <li><b>সময়:</b> part test এ প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, Day Test এ ${bnNum(DAY_SEC)} সেকেন্ড। সময় শেষ হলে উত্তরটা ভুল ধরা হবে আর পরের প্রশ্ন নিজে থেকেই আসবে।</li>
+`}      <li><b>সময়:</b> part test এ প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড, Day Test এ ${bnNum(daySec())} সেকেন্ড। সময় শেষ হলে উত্তরটা ভুল ধরা হবে আর পরের প্রশ্ন নিজে থেকেই আসবে।</li>
 ${LIS ? `      <li><b>পাস ২৮/৩০:</b> সর্বোচ্চ ২টা ভুল চলবে। বেশি ভুল হলে শেষে শুধু ভুল word গুলো আবার দেবে, সব ঠিক হলেই পাস। পুরো test আবার দিতে হবে না। সব test এ একই নিয়ম।</li>
       <li><b>Part 1 + 2 Test (৩০ মার্ক):</b> দুইটা part পাস করলে মিলিয়ে ৩০ মার্কের test, পাস ২৮। তারপর Part 3, Part 4, আর Part 3 + 4 Test।</li>
       <li><b>Day Test (১০০ মার্ক):</b> দুই ভাগে ৫০ + ৫০। <b>৯৫</b> পেলে পরের Day খুলবে।</li>
@@ -228,7 +242,7 @@ function dayView(d) {
   const card = (x, k) => {
     const pw = x.ws, nq = pairMarks(pw), sc = x.pair ? S.pr[gid(pw)] : passed(pw);
     return stepCard({ i: k, cls: x.pair ? 'pair' : '', name: x.name, href: x.href, open: x.open, score: x.done ? sc : 0, now: k === next && !doneAll, icon: x.pair ? '📝' : x.n,
-      sub: x.pair ? `${nq} মার্ক · প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড` : `Word ${pw[0].id + 1}–${pw[pw.length - 1].id + 1}`,
+      sub: x.pair ? `${nq} মার্ক · প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড` : `Word ${pw[0].id + 1}–${pw[pw.length - 1].id + 1}`,
       note: x.done ? 'পাস' : x.open ? (x.pair ? `পাস ${partNeed(nq)}/${nq}` : 'শুরু করো →') : steps[k - 1].pair ? `আগে ${steps[k - 1].name}` : `আগে ${steps[k - 1].name} পাস করো` });
   };
   // listening: two parts and their test make one group; elsewhere all parts stand in one row
@@ -246,7 +260,7 @@ function dayView(d) {
       <a class="pcard final ${allPassed ? '' : 'lock'} ${doneAll ? 'pass' : ''} ${allPassed && !doneAll ? 'now' : ''}" style="--i:${steps.length}" ${allPassed ? `href="${H}/quiz/d${d}"` : ''}>
         <span class="flag">${doneAll ? '🏆' : allPassed ? '🏁' : '🔒'}</span>
         <div class="pt"><div class="pn">Day ${d} Test</div>
-          <div class="ps bn">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · প্রতি প্রশ্নে ${bnNum(DAY_SEC)} সেকেন্ড</div></div>
+          <div class="ps bn">${LIS ? `${dayHalves(d).map(halfMarks).join(' + ')} = ${nDayQ} মার্ক` : `সব ${nDayQ}টা word`} · প্রতি প্রশ্নে ${bnNum(daySec())} সেকেন্ড</div></div>
         <div class="pd bn">${doneAll ? '✓ শেষ' : allPassed ? `${passDay()}% পেলে Day ${d + 1} খুলবে` : `${steps.filter(x => x.done).length}/${steps.length} পাস হয়েছে`}</div></a>
     </div>
     <div class="btns">${d > 1 ? `<a class="btn" href="${H}/day/${d - 1}">← Day ${d - 1}</a>` : ''}${d < TOTAL_DAYS && isDone(d) ? `<a class="btn ok" href="${H}/day/${d + 1}">Day ${d + 1} →</a>` : ''}</div>`;
@@ -260,7 +274,7 @@ function partView(d, n, showAll) {
   const head = `<a href="${H}/day/${d}">← Day ${d}</a>
     <h1>Day ${d} · Part ${n} ${sc ? `<span class="pill">Passed ${sc}%</span>` : ''}</h1>`;
   const startCard = `<div class="card bn" style="margin-top:14px;text-align:center">
-      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক)${LIS || GR ? '' : `: সব synonym ${nq - ws.length}টা + sentence ${ws.length}টা`}, প্রতি প্রশ্নে ${bnNum(Q_SEC)} সেকেন্ড, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
+      <b>${ws.length}টা word শেষ?</b><br><span class="mut">Test এ ${nq}টা ${LIS ? 'audio শুনে spelling লেখার' : 'টিক'} প্রশ্ন (${nq} মার্ক)${LIS || GR ? '' : `: সব synonym ${nq - ws.length}টা + sentence ${ws.length}টা`}, প্রতি প্রশ্নে ${bnNum(qSec())} সেকেন্ড, পাস করতে কমপক্ষে <b>${partNeed(nq)}/${nq}</b>।</span>
       <div class="btns" style="justify-content:center"><a class="btn pri" href="${H}/quiz/d${d}p${n}">📝 Test শুরু করো</a></div></div>`;
   if (showAll) {
     $app.innerHTML = `${head}<div class="btns"><button id="one">👆 একটা একটা করে দেখো</button></div>
@@ -382,6 +396,7 @@ const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[’']/g, 
   .replace(/^(to|a|an|the) /, '').replace(/ +/g, ' ');
 
 // typed spelling must be exact; only capitals, apostrophes and hyphen/space do not matter
+const SOUNDS = /^(meat|flower|steel|suite|stationery|storey|cheque|sea level|mail address|hire a car|cargo plane|weather forecast|current account)$/i;   // sounds like another word, so the meaning is shown too
 const spellOk = (text, w) => !!norm(text) && [w.word, ...w.alt].some(x => norm(x) === norm(text));
 
 // vocab questions are all tick questions: 'syn' (word -> synonym), 'bn' (Bangla -> English) or 'twist'
@@ -389,7 +404,7 @@ function makeQuestion(w, kind) {
   if (kind.includes(':')) { const [k, n] = kind.split(':'); return synQuestion(w, k, w.syn[n]); }
   if (kind === 'use')
     return { tag: '✏️ Sentence পূরণ করো', prompt: `${w.eg[0].replace(/\b(a)n? $/i, '$1(n) ')}_____${w.eg[2]}`, sub: esc(w.egBn), answer: w.word, opts: shuffle([w.word, ...others(w, 3, o => o.word, [w.word])]) };
-  if (kind === 'slow' || kind === 'audio') return { tag: kind === 'slow' ? '🐢 ধীরে শুনে লেখো' : '🎧 শুনে লেখো', listen: true, rate: kind === 'slow' ? .75 : 1, sub: w.same ? `অর্থ: ${esc(w.bn)}` : '' };
+  if (kind === 'slow' || kind === 'audio') return { tag: kind === 'slow' ? '🐢 ধীরে শুনে লেখো' : '🎧 শুনে লেখো', listen: true, rate: kind === 'slow' ? .75 : 1, sub: w.same || SOUNDS.test(w.word) ? `অর্থ: ${esc(w.bn)}` : '' };
   if (kind === 'twist') return twistQuestion(w);
   if (kind === 'fill') {
     const t = inText(w);
@@ -508,7 +523,7 @@ function quizView(key) {
   const again = () => shuffle([...miss].flatMap(([w, ks]) => [...ks].map(k => [w, k])));
   const wrongs = [];
   const back = backOf(set, key);
-  const secs = !set.day ? 0 : set.part || set.pair ? Q_SEC : DAY_SEC;
+  const secs = !set.day ? 0 : set.part || set.pair ? qSec() : daySec();
   let late = 0;                        // questions lost to the clock
   clearInterval(TIMER);
   // one clock for every question; over(): what happens when it runs out
@@ -557,13 +572,13 @@ function quizView(key) {
     };
     if (q.listen) {
       const inp = document.getElementById('ans'), id = x => document.getElementById(x);
-      const say = rate => { speak(w.word, rate); if (!inp.disabled) inp.focus(); };
+      const say = (rate, heard) => { speak(w.word, rate, heard); if (!inp.disabled) inp.focus(); };
       const answer = (typed, over) => { if (inp.disabled) return; inp.disabled = id('chk').disabled = id('skip').disabled = true; const ok = spellOk(typed, w); inp.classList.add(ok ? 'okin' : 'badin'); finish(ok, typed, over); };
       const submit = () => inp.value.trim() ? answer(inp.value.trim()) : inp.focus();
-      id('play').onclick = () => say(q.rate); id('slow').onclick = () => say(.5);
       id('chk').onclick = submit; id('skip').onclick = () => answer('');
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
-      say(q.rate); if (secs && !redo) startClock(() => answer(inp.value.trim(), true)); return;
+      let ticking = false; const tick = () => { if (ticking || inp.disabled || !inp.isConnected) return; ticking = true; if (secs && !redo) startClock(() => answer(inp.value.trim(), true)); };
+      say(q.rate, tick); inp.oninput = tick; id('play').onclick = () => say(q.rate, tick); id('slow').onclick = () => say(.5, tick); return;   // the clock starts with the sound
     }
     const btns = [...$app.querySelectorAll('.opts button')];
     btns.forEach((b, idx) => b.onclick = () => {
