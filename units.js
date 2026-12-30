@@ -110,6 +110,8 @@ const UNITS = {
   sva: { tag: 'ACECFFFFFFACCFABDDCBEEDDDFEEBCAADDAFEBBACDFEB', u: [['মূল নিয়ম', [0]], ['আসল subject খোঁজা', [1]], ['each, every, one of', [2]], ['the number of, a number of, পরিমাণ', [3, 7]], ['and, either...or, neither...nor', [4]], ['information, news, people, police', [5, 6]]] },
   narr: { tag: 'AAAAAAAABBBAAABCCDDCCDCCDCDCCAEEEEAADEEEEDDAE', u: [['Statement', [0, 1, 2]], ['সময়ের শব্দ বদলানো', [3]], ['প্রশ্ন', [4, 5]], ['আদেশ, অনুরোধ, পরামর্শ', [6]], ['IELTS এ অন্যের মত লেখা', [7]]] },
   cond: { tag: 'ABBBBEAEABEBABBCCDCDCDCCCDDDCDCBCEBEDBCCBECEC', u: [['Zero Conditional', [0]], ['First Conditional', [1, 7]], ['Second Conditional', [2, 4]], ['Third Conditional', [3]], ['unless, as long as, provided that', [5, 6]]] },
+  nom: { tag: 'AAAAAAAABBBBBBBCCCCCCCCDDDDDDDEEEEEEEDDDACEDD', u: [['Verb থেকে noun', [1, 0]], ['Adjective থেকে noun', [2, 0]], ['Task 1: rose sharply → a sharp rise', [3]], ['পুরো অংশ থেকে noun phrase', [4, 6]], ['Noun এর সাথে ঠিক verb', [5]]] },
+  para: { tag: 'AAAAAAAABBBBBBBCCCCCCCCDDDDDDDEEEEEEEEEAEAAEA', u: [['তালিকায় একই রূপ', [0, 1]], ['both, either, neither, not only', [2]], ['তুলনায় একই রূপ', [3, 4]], ['একই tense ও voice', [5]], ['Task 2 এর যুক্তি সাজানো', [6, 0]]] },
   degree: { tag: 'ABAAAADBCDCBABDEEEEEEEEEEEEEEECBBAAAABBEADAAB', u: [['Comparative (দুইয়ের তুলনা)', [1, 3, 6]], ['Superlative (সবার মধ্যে)', [2, 3]], ['as ... as', [0]], ['good, bad, much, little', [4]], ['রূপান্তর, আর The more ... the more', [5, 7]]] },
 };
 // more IELTS style questions, by topic and lesson

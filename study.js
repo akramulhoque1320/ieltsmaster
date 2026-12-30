@@ -168,7 +168,7 @@ function grammarView(id, step, mode) {
   $app.innerHTML = `<a href="#/r">← Grammar</a>
     <section class="hero" data-c="r"><div class="htxt"><p class="bn mut">${now ? 'এখন তোমার কাজ' : '🎉 এই topic শেষ!'}</p><h1 class="bn">${t.icon} ${t.name}</h1>
       ${now ? `<a class="btn pri go bn" href="${now.href}">${esc(now.name)} →</a>` : ''}</div>${ring(p, `<b><span data-n="${p}">${p}</span>%</b><small class="bn">${done}/${steps.length} ধাপ</small>`)}</section>
-    ${t.say ? `<div class="tiles" style="margin-top:14px">${tileRow(`${back}/all`, '📖', `সব ${t.units.length * 15}টা একসাথে দেখো`, 'বাংলা, English, কোথায় ব্যবহার হয়, উদাহরণ', 'আগে এটা পড়ো, তারপর quiz', 0)}</div>` : ''}
+    ${t.say ? `<div class="tiles" style="margin-top:14px">${tileRow(`${back}/all`, '📖', `সব ${t.units.length * 15}টা একসাথে দেখো`, t.allSub || 'বাংলা, English, কোথায় ব্যবহার হয়, উদাহরণ', 'আগে এটা পড়ো, তারপর quiz', 0)}</div>` : ''}
     <div class="flow" data-c="r"><div class="lane" style="--n:3">${steps.map((s, i) => stepCard({ i, name: esc(s.name), sub: esc(s.sub), href: s.href, open: s.open, score: s.score, now: s === now, icon: i + 1, note: s.done ? 'পাস' : s.open ? (s.unit !== undefined ? (s.t1 || s.t2 ? 'আর একটা test' : 'পড়ো →') : `${s.n}টা প্রশ্ন`) : 'আগেরটা পাস করো' })).join('')}</div></div>
     <div style="margin-top:24px">${t.id === 'tense' ? endTable() + pairsHTML() : t.id === 'voice' ? voiceTable() : ''}${t.say ? '</div>' : `
     <details class="fold"><summary class="bn">📋 সব নিয়ম একসাথে</summary><div class="list" style="margin-top:10px">${t.rules.map(r => row3(...r, true)).join('')}</div></details>
@@ -208,9 +208,9 @@ function skillView(kind, id) {               // kind 'w' writing, 's' speaking
 // each stage lists what to finish; the days are a share of the vocab / listening plan so it fits 3 or 4 parts a day
 const ROAD = [
   { name: 'ভিত্তি', band: '০ থেকে ৪', g: ['base', 'art', 'tense'], v: .2, l: 0, p: [], k: ['w0'] },
-  { name: 'গড়ে তোলা', band: '৪ থেকে ৫', g: ['prep', 'sva', 'degree'], v: .5, l: .3, p: ['r1', 'r2'], k: ['s1'] },
-  { name: 'IELTS দক্ষতা', band: '৫ থেকে ৬', g: ['voice', 'sent', 'cond', 'narr'], v: .8, l: .65, p: ['r3', 'r4'], x: 1, k: ['w1', 's4', 'w4', 's2', 'w5', 's5', 'w2'] },
-  { name: 'পরীক্ষার প্রস্তুতি', band: '৬ থেকে ৬.৫', g: [], v: 1, l: 1, p: ['r5', 'r6', 'r7', 'r8', 'r9'], x: 2, k: ['w6', 'w3', 's6', 'w7', 's3', 'w8', 's7', 'w9', 's8'], boss: 1 },
+  { name: 'গড়ে তোলা', band: '৪ থেকে ৫', g: ['vforms', 'prep', 'sva', 'degree'], v: .5, l: .3, p: ['r1', 'r2'], k: ['s1'] },
+  { name: 'IELTS দক্ষতা', band: '৫ থেকে ৬', g: ['family', 'voice', 'sent', 'cond', 'narr'], v: .8, l: .65, p: ['r3', 'r4'], x: 1, k: ['w1', 's4', 'w4', 's2', 'w5', 's5', 'w2'] },
+  { name: 'পরীক্ষার প্রস্তুতি', band: '৬ থেকে ৬.৫', g: ['nom', 'para'], v: 1, l: 1, p: ['r5', 'r6', 'r7', 'r8', 'r9'], x: 2, k: ['w6', 'w3', 's6', 'w7', 's3', 'w8', 's7', 'w9', 's8'], boss: 1 },
 ];
 function roadItems(s) {
   const out = [], course = (c, share, icon, name) => { if (!share) return; const x = courseInfo(c), need = Math.round(x.days * share); out.push({ icon, name: `${name}: Day ${need} পর্যন্ত`, sub: `${Math.min(x.done, need)}/${need} day`, done: x.done >= need, href: x.done >= need ? `#/${c}` : x.task.href, next: `${name} ${x.task.name}`, p: Math.min(1, x.done / need) }); };

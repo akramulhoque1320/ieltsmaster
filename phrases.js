@@ -255,17 +255,19 @@ function sayQ(t, u, x, form) {
 }
 // thirty questions: every one of the fifteen twice, in two different ways
 function sayTest(t, k, part, n) {
+  if (t.own) return t.own.test(t, k, part, n);   // forms.js
   const u = t.units[k], forms = part === 1 ? ['mean', 'fit', 'name', 'inside'] : ['type', 'write', 'listen'], a = shuffle(u.items), out = [];
   for (let r = 0; r < 2; r++) out.push(...shuffle(a.map((x, i) => sayQ(t, u, x, forms[(i + r) % forms.length]))));
   return out.slice(0, n);
 }
-const sayMix = (t, n) => shuffle(t.units.flatMap(u => shuffle(u.items).slice(0, Math.ceil(n / t.units.length)).map((x, i) => sayQ(t, u, x, ['fit', 'name', 'type', 'mean', 'listen'][Math.random() * 5 | 0])))).slice(0, n);
+const sayMix = (t, n) => t.own ? t.own.mix(t, n) : shuffle(t.units.flatMap(u => shuffle(u.items).slice(0, Math.ceil(n / t.units.length)).map((x, i) => sayQ(t, u, x, ['fit', 'name', 'type', 'mean', 'listen'][Math.random() * 5 | 0])))).slice(0, n);
 const useHTML = x => `<div class="uses bn">${[...x.use].map(c => `<span>${USE[c][0]} ${USE[c][1]}</span>`).join('')}</div>`;
 const sayRow = (x, n) => `<div class="row"><span class="sl">${n}.</span><div><div class="w">${esc(x.p)}</div><div class="bn"><b>${esc(x.bn)}</b></div>${useHTML(x)}<div>${esc(x.gap).replace('___', `<mark>${esc(x.form)}</mark>`)}</div><div class="mut bn">${esc(x.ebn)}</div></div><button class="spk" data-say="${esc(`${x.p}. ${x.full}`)}" aria-label="শোনো">🔊</button></div>`;
 const sayTip = t => t.id === 'idiom' ? '<div class="card bn endcard"><b>কোথায় ব্যবহার করবে</b><br>Idiom সবচেয়ে মানায় Speaking এ আর রোজকার কথায়। Writing এ শুধু যেগুলোর পাশে 📝 আছে সেগুলো নাও।<br>এক উত্তরে একটার বেশি idiom নয়, আর অর্থ না মিললে ব্যবহার করো না।</div>' : '<div class="card bn endcard"><b>কোথায় ব্যবহার করবে</b><br>পাশের চিহ্ন দেখো: 🗣️ Speaking · 📝 Writing · 📖 Reading · 🎧 Listening · 🏠 বাস্তব জীবন<br>শেষের preposition সহ পুরো দলটা একসাথে মুখস্থ করো।</div>';
-const sayLesson = (t, k) => `${sayTip(t)}<h2 class="bn">এই lesson এর ১৫টা</h2><div class="list">${t.units[k].items.map((x, i) => sayRow(x, i + 1)).join('')}</div>`;
+const sayLesson = (t, k) => t.own ? t.own.lesson(t, k) : `${sayTip(t)}<h2 class="bn">এই lesson এর ১৫টা</h2><div class="list">${t.units[k].items.map((x, i) => sayRow(x, i + 1)).join('')}</div>`;
 // everything on one page, with a search and the place of use
 function sayAll(t) {
+  if (t.own) return t.own.all(t);
   const all = t.units.flatMap(u => u.items), back = `#/r/${t.id}`; let use = '';
   $app.innerHTML = `<a href="${back}" class="bn">← ${t.name}</a><h1 class="bn">📖 সব ${all.length}টা ${t.one}</h1>${sayTip(t)}
     <input type="search" id="sq" placeholder="English বা বাংলা দিয়ে খোঁজো" aria-label="খোঁজো" style="margin-top:12px"><div class="btns bn" id="su">${['', ...'SWRLD'].map(c => `<button data-u="${c}" aria-pressed="${!c}">${c ? `${USE[c][0]} ${USE[c][1]}` : 'সব'}</button>`).join('')}</div><div id="sl"></div>`;

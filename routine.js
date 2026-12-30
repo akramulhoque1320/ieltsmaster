@@ -8,7 +8,7 @@ const PHASES = [   // [from day, to day]
   { d: [43, 60], name: 'Mock test আর শেষ প্রস্তুতি', do: ['প্রতি ৩ থেকে ৪ দিনে একটা full mock test, মোট ৫টা', 'পরদিন শুধু ভুল বিশ্লেষণ', 'Writing Task 1 + 2 একটানা ৬০ মিনিট', 'Speaking Part 1, 2, 3 একটানা', 'শেষ ২ দিন: নতুন কিছু না, শুধু revision আর ঘুম'] },
 ];
 // where to be on day n when everything is finished in time: how many there are, and the day they should be done
-const RT_GOALS = { v: ['Vocab', 'day', 42], l: ['Listening spelling', 'day', 35], g: ['Grammar', 'topic', 42], r: ['Reading', 'passage', 50], w: ['Writing', 'কাজ', 48], i: ['Idiom ও Phrase', 'lesson', 52] };
+const RT_GOALS = { v: ['Vocab', 'day', 42], l: ['Listening spelling', 'day', 35], g: ['Grammar', 'topic', 42], r: ['Reading', 'passage', 50], w: ['Writing', 'কাজ', 48], i: ['শব্দের রূপ, Phrase, Idiom', 'lesson', 58] };
 // k: what the time is for. b: reminder on from the start. The times of prayer are worked out for every day
 const RT_BASE = [
   { id: 'wake', t: '03:45', m: 25, k: 'life', i: '🌙', n: 'ঘুম থেকে ওঠা, তাহাজ্জুদ' },
@@ -31,7 +31,7 @@ const RT_BASE = [
   { id: 'food3', t: '20:05', m: 25, k: 'life', i: '🍽️', n: 'রাতের খাবার' },
   { id: 'bed', t: '20:45', m: 15, k: 'life', i: '😴', n: 'Phone রেখে ঘুমের প্রস্তুতি, ৯টায় ঘুম', b: 1 },
 ];
-const RT_KIND = { v: ['📚', 'Vocab'], g: ['✍️', 'Grammar'], l: ['🎧', 'Listening'], r: ['📖', 'Reading'], w: ['📝', 'Writing'], i: ['🎭', 'Idiom ও Phrase'], s: ['🗣️', 'Speaking'], e: ['🔁', 'রিভিশন'], life: ['⏰', 'নিজের কাজ'] };
+const RT_KIND = { v: ['📚', 'Vocab'], g: ['✍️', 'Grammar'], l: ['🎧', 'Listening'], r: ['📖', 'Reading'], w: ['📝', 'Writing'], i: ['🔤', 'শব্দের রূপ, Phrase, Idiom'], s: ['🗣️', 'Speaking'], e: ['🔁', 'রিভিশন'], life: ['⏰', 'নিজের কাজ'] };
 const p2 = n => String(n).padStart(2, '0'), toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toT = m => `${p2(Math.floor(m / 60) % 24)}:${p2(Math.round(m) % 60)}`;
 const clock12 = t => { const h = +t.slice(0, 2); return `${bnNum(h % 12 || 12)}:${bnNum(t.slice(3))}`; };
 const partOfDay = t => { const h = +t.slice(0, 2); return h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকেল' : h < 20 ? 'সন্ধ্যা' : 'রাত'; };
@@ -58,8 +58,8 @@ function rtItems(day) {
   return all.sort(byTime);
 }
 const rtDay = d => Math.floor((new Date(rtDate(d) + 'T12:00') - new Date(ROOT.rt.s + 'T12:00')) / 864e5 + .5) + 1;
-const rtSay = () => ['idiom', 'phrase'].flatMap(id => topicSteps(GRAMMAR.find(t => t.id === id)));
-const rtCore = () => { const o = ['sent', 'tense', 'art', 'sva', 'voice', 'prep', 'cond', 'degree', 'narr']; return GRAMMAR.filter(t => t.id !== 'idiom' && t.id !== 'phrase').sort((a, b) => ((o.indexOf(a.id) + 1) || 99) - ((o.indexOf(b.id) + 1) || 99)); };   // what counts most for band 7 first
+const rtSay = () => ['vforms', 'family', 'phrase', 'idiom'].flatMap(id => topicSteps(GRAMMAR.find(t => t.id === id)));
+const rtCore = () => { const o = ['sent', 'tense', 'art', 'sva', 'voice', 'nom', 'para', 'prep', 'cond', 'degree', 'narr']; return GRAMMAR.filter(t => !t.say).sort((a, b) => ((o.indexOf(a.id) + 1) || 99) - ((o.indexOf(b.id) + 1) || 99)); };   // what counts most for band 7 first
 // done, all, and how many should be done by today. One course is looked at without leaving the other
 function rtPace(k, day) {
   const keep = [S, WORDS, H, LIS, GR]; let n, all;
@@ -86,7 +86,7 @@ function rtTask(k, day) {
     if (k === 'r') { if (!best('rhow')) return { name: 'Reading কীভাবে পড়বে', how: 'Chunk ধরে পড়া আর শব্দ না জানলে কী করবে, আগে এটা।', href: '#/p/how' };
       const t = READING.find(x => (!fri || x.mock) && readSteps(x).some(s => !s.done)), s = t && readSteps(t).find(s => !s.done); return s ? { name: `${t.name}: ${s.name}`, how: t.mock ? 'ঘড়ি ধরে ২০ মিনিট, তারপর ভুলের কারণ লেখো।' : `আজ ${more ? '৩টা' : '২টা'} ধাপ। Chunk গুলো জোরে পড়ো।`, href: s.href } : { name: 'Reading Test আবার, ৬০ মিনিট', how: '৪০ এ ৩০ এর বেশি লক্ষ্য।', href: '#/p' }; }
     if (k === 'w') { const w = SKILLS.find(x => x.id[0] === 'w' && !ROOT.r.dn[x.id]); return w ? { name: w.name, how: `${late ? 'Task 1 আর 2 একটানা ৬০ মিনিট।' : 'ঘড়ি ধরে লেখো, নমুনার সাথে মেলাও, তারপর ভুল ঠিক করে আবার লেখো।'}`, href: `#/w/${w.id}` } : { name: 'আগের একটা আবার লেখো', how: 'আগের চেয়ে ভালো: complex sentence আর paraphrase বাড়াও। সপ্তাহে একটা কাউকে দেখাও।', href: '#/w' }; }
-    if (k === 'i') { const s = rtSay().find(x => !x.done); return s && !fri ? { name: s.name.replace(/^🏁 /, ''), how: 'তালিকা পড়ো, ২টা test দাও, তারপর ৩টা দিয়ে নিজের sentence বলো।', href: s.href } : { name: 'সব idiom আর phrase একবার দেখো', how: '🔊 শুনে জোরে বলো। Writing এ শুধু 📝 দেওয়া গুলো।', href: '#/r/phrase/all' }; }
+    if (k === 'i') { const s = rtSay().find(x => !x.done); return s && !fri ? { name: s.name.replace(/^🏁 /, ''), how: `${more ? 'আজ ২টা lesson। ' : ''}তালিকা জোরে পড়ো, ২টা test দাও, তারপর ৩টা দিয়ে নিজের sentence বলো।`, href: s.href } : { name: 'Verb, word family, phrase একবার দেখো', how: '🔊 শুনে জোরে বলো। Writing এ শুধু 📝 দেওয়া গুলো।', href: '#/r/phrase/all' }; }
     if (k === 's') { const s = SKILLS.filter(x => x.id[0] === 's'), t = s.find(x => !ROOT.r.dn[x.id]) || s[Math.max(0, rtDay(day)) % s.length]; return { name: t.name, how: '২ মিনিট বলে record করো, শোনো, আবার বলো। একই topic দুবার।', href: `#/s/${t.id}` }; }
     const n = Object.keys(ROOT.weak).length; return n ? { name: `Weak word ${bnNum(n)}টা`, how: 'Flashcard, তারপর Grammar এর ভুলের খাতা। আজ শেখা ৫টা word দিয়ে মুখে sentence।', href: '#/v/weak' } : { name: 'ভুলের খাতা', how: 'আজকের ভুলগুলো আবার করো। আজ শেখা ৫টা word দিয়ে মুখে sentence।', href: '#/r/weak' };
   } finally { [S, WORDS, H, LIS, GR] = keep; setPlan(); }
