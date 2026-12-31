@@ -9,10 +9,10 @@ const weekBars = () => {                  // answers of the last seven days
 const lcard = ({ k, href, icon, name, small, nx, p, body = '', wide = '', i = 0 }) => `<section class="lc ${wide}" style="--acc:${COL[k]};--i:${i}">
   <a class="lh" href="${href}"><span class="li">${icon}</span><span class="ln"><b class="bn">${name}</b><small class="bn">${small}</small></span>${p === null ? '' : `<span class="lp">${p}%</span>`}</a>
   ${body ? `<div class="lb">${body}</div>` : ''}<a class="lf bn" href="${href}"><span>${nx}</span><i>→</i></a>${p === null ? '' : `<div class="lbar"><i style="width:${p}%"></i></div>`}</section>`;
-const turner = (id, lines, cls = '') => `<p class="turn ${cls}" id="${id}" data-l="${esc(JSON.stringify(lines))}">${esc(lines[0])}</p>`;
+const turner = (id, lines, cls = '') => `<p class="turn ${cls}" id="${id}" >${lines.map((l, i) => `<span class="${i ? '' : 'now'}">${esc(l)}</span>`).join('')}</p>`;
 function turnAll() {                      // the changing lines; stops by itself when another page opens (route clears TIMER)
-  const all = [...$app.querySelectorAll('.turn')].map(el => ({ el, l: JSON.parse(el.dataset.l) })); let n = 0;
-  clearInterval(TIMER); if (all.length) TIMER = setInterval(() => { if (document.hidden) return; n++; all.forEach(({ el, l }) => { el.textContent = l[n % l.length]; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }); }, 5000);
+  const all = [...$app.querySelectorAll('.turn')].map(el => [...el.children]); let n = 0;
+  clearInterval(TIMER); if (all.length) TIMER = setInterval(() => { if (document.hidden) return; n++; all.forEach(l => l.forEach((x, i) => x.classList.toggle('now', i === n % l.length))); }, 5000);
 }
 // ---------- the small questions ----------
 const bnParts = s => s.split(/[,;/]/).map(x => x.trim()).filter(Boolean);

@@ -725,7 +725,7 @@ function route(quiet) {
   if (/^#?\/?$/.test(location.hash) && location.href !== location.origin + AT + location.search) history.replaceState(null, '', AT + location.search);   // home is the bare address, without #/
   if (DB && seg[0] === 'play' && /^\d{6}$|^$/.test(seg[1] || '')) history.replaceState(null, '', `${AT}vocab/play${seg[1] ? '/' + seg[1] : ''}`);   // the game has a clean address
   if (['day', 'part', 'all', 'weak', 'flash', 'quiz'].includes(seg[0])) return location.replace('#/v/' + seg.join('/')); // old links
-  window.scrollTo(0, 0); clearInterval(TIMER); hush();
+  if (quiet !== true) window.scrollTo(0, 0); clearInterval(TIMER); hush();
   const [c, view, arg, arg2] = seg;
   stage(c === 'play');
   if (c === 'play') { setNav('', ''); return playView(view); }   // friends without a login may play too
@@ -757,7 +757,9 @@ addEventListener('hashchange', route);
 document.addEventListener('click', e => { if (!location.hash && !atGame() && e.target.closest && e.target.closest('a[href="#/"]')) { e.preventDefault(); window.scrollTo(0, 0); } });
 addEventListener('popstate', () => { if (!location.hash) route(); });   // back and forward between addresses without #
 // another tab saved something, or this one was in the background: take the newest progress, redraw only the overview pages
-const refresh = () => { load(); const [c, view] = hashNow().split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; route(true); window.scrollTo(0, y); } };
+// nothing new: the page is left alone, so it does not move under the reader
+const inOrder = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, inOrder(x[k])])) : x;
+const refresh = force => { const was = JSON.stringify(inOrder(ROOT)); load(); if (force !== true && was === JSON.stringify(inOrder(ROOT))) return; const [c, view] = hashNow().split('/').slice(1); if (c !== 'move' && c !== 'play' && (!view || view === 'day') && !document.getElementById('lf')) { const y = scrollY; $app.style.minHeight = `${$app.offsetHeight}px`; route(true); $app.style.minHeight = ''; if (scrollY !== y) window.scrollTo(0, y); } };
 addEventListener('storage', e => { if (e.key === storeKey() || e.key === null) refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('pageshow', e => { if (e.persisted) refresh(); });

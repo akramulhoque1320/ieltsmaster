@@ -71,7 +71,7 @@ async function restoreDay1() {
   const l = ROOT.l, n = l.ppd;
   LISTEN.slice(0, PART * n).forEach(w => { l.known[w.id] = 1; delete l.weak[w.id]; });
   for (let i = 0; i < n; i++) { l.gp[i] = Math.max(l.gp[i] || 0, 93); if (i % 2) l.pr[i - 1] = Math.max(l.pr[i - 1] || 0, 93); }
-  l.dn[`${n}-1`] = 1; ROOT.day1 = 1; save(); refresh();
+  l.dn[`${n}-1`] = 1; ROOT.day1 = 1; save(); refresh(true);
 }
 // portals from the time of the own PIN: tell the server which name belongs to them, so they open without it too
 async function keepName() {

@@ -18,7 +18,7 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
 </head>
 <body class="menu">
 <header class="top">
@@ -39,36 +39,36 @@ var AT = location.pathname.replace(/[^/]*$/, ''), GAME_PATH = /^(.*\/)vocab(?:\/
   <a href="#/v/weak" data-v="weak"><span>⚠️</span>Weak</a>
   <a href="#/v/quiz/all" data-v="quiz/all"><span>📝</span>Quiz</a>
 </nav>
-<script src="data.js?v=54"></script>
-<script src="vocab_ex.js?v=54"></script>
-<script src="syn_bn.js?v=54"></script>
-<script src="listening.js?v=54"></script>
-<script src="gre.js?v=54"></script>
-<script src="basics.js?v=54"></script>
-<script src="grammar.js?v=54"></script>
-<script src="skills.js?v=54"></script>
-<script src="exams.js?v=54"></script>
-<script src="chunks.js?v=54"></script>
-<script src="study.js?v=54"></script>
-<script src="boss.js?v=54"></script>
-<script src="sentences.js?v=54"></script>
-<script src="voices.js?v=54"></script>
-<script src="units.js?v=54"></script>
-<script src="frames.js?v=54"></script>
-<script src="exam.js?v=54"></script>
-<script src="reading.js?v=54"></script>
-<script src="guide.js?v=54"></script>
-<script src="account.js?v=54"></script>
-<script src="routine.js?v=54"></script>
-<script src="play.js?v=54"></script>
-<script src="idioms.js?v=54"></script>
-<script src="phrases.js?v=54"></script>
-<script src="forms.js?v=54"></script>
-<script src="live.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="data.js?v=55"></script>
+<script src="vocab_ex.js?v=55"></script>
+<script src="syn_bn.js?v=55"></script>
+<script src="listening.js?v=55"></script>
+<script src="gre.js?v=55"></script>
+<script src="basics.js?v=55"></script>
+<script src="grammar.js?v=55"></script>
+<script src="skills.js?v=55"></script>
+<script src="exams.js?v=55"></script>
+<script src="chunks.js?v=55"></script>
+<script src="study.js?v=55"></script>
+<script src="boss.js?v=55"></script>
+<script src="sentences.js?v=55"></script>
+<script src="voices.js?v=55"></script>
+<script src="units.js?v=55"></script>
+<script src="frames.js?v=55"></script>
+<script src="exam.js?v=55"></script>
+<script src="reading.js?v=55"></script>
+<script src="guide.js?v=55"></script>
+<script src="account.js?v=55"></script>
+<script src="routine.js?v=55"></script>
+<script src="play.js?v=55"></script>
+<script src="idioms.js?v=55"></script>
+<script src="phrases.js?v=55"></script>
+<script src="forms.js?v=55"></script>
+<script src="live.js?v=55"></script>
+<script src="app.js?v=55"></script>
 <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register(AT + "sw.js?v=54").then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
+    navigator.serviceWorker.register(AT + "sw.js?v=55").then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
     // a new version is out: reload an open page, but never in the middle of a test
     if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!/\/(quiz|play)\//.test(location.pathname + location.hash + '/')) location.reload(); }, { once: true });
   }
